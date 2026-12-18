@@ -323,6 +323,25 @@
             { id: 's8', name: 'Community Medicine - Practical', type: 'practical', target: 80, tcc: 12, tca: 12, simMiss: 0 }
         ];
         // --- Screenshot Auto-Fill (Offline OCR tuned for SDUAHER Attendance Summary App) ---
+        async function preprocessImageForOCR(file) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxW = 1200;
+                    const scale = Math.min(1.5, maxW / img.width);
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.round(img.width * scale);
+                    canvas.height = Math.round(img.height * scale);
+                    const ctx = canvas.getContext('2d');
+                    ctx.filter = 'grayscale(100%) contrast(150%)';
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    resolve(canvas.toDataURL('image/png'));
+                };
+                img.onerror = () => reject(new Error('Could not load image file.'));
+                img.src = URL.createObjectURL(file);
+            });
+        }
+
         async function handleScreenshotUpload(event) {
             const file = event.target.files?.[0];
             if (!file) return;
@@ -332,27 +351,54 @@
             btn.innerHTML = `<i class="ph ph-spinner animate-spin"></i> Scanning...`;
 
             try {
-                // Step 1: Try free client-side OCR (works on GitHub Pages & phones with NO API key!)
                 if (typeof Tesseract === 'undefined') {
-                    throw new Error('OCR library is still loading. Please try again in a moment.');
+                    throw new Error('OCR library is still loading. Wait 2 seconds and try again.');
                 }
 
-                const { data: { text } } = await Tesseract.recognize(file, 'eng');
+                // Enhance contrast for crisp phone screenshot OCR
+                const processedDataUrl = await preprocessImageForOCR(file);
+                const { data: { text } } = await Tesseract.recognize(processedDataUrl, 'eng');
+
+                // 1) Auto-fill Student Name & Reg No if detected
+                const regMatch = text.match(/Reg\.?\s*No\s*[:\-]?\s*([A-Z0-9]+)/i);
+                if (regMatch && regMatch[1]) {
+                    document.getElementById('student-reg').value = regMatch[1].trim();
+                }
+                const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+                const regLineIdx = lines.findIndex(l => /reg\.?\s*no/i.test(l));
+                if (regLineIdx > 0) {
+                    const possibleName = lines[regLineIdx - 1].replace(/[^A-Za-z\s\.]/g, '').trim();
+                    if (possibleName.length >= 3 && !/summary|attendance/i.test(possibleName)) {
+                        document.getElementById('student-name').value = possibleName;
+                    }
+                }
+                saveProfile();
+
+                // 2) Parse all 8 subject rows
                 const parsed = parseCollegeAttendanceText(text);
-
                 if (parsed.length === 0) {
-                    throw new Error('Could not match rows. Make sure the full table is visible.');
+                    throw new Error('No subject rows matched. Ensure Subject, TCC & TCA columns are visible.');
                 }
 
-                // Merge extracted numbers into existing rows (preserving order & targets)
+                // 3) Auto-add missing rows OR update existing ones
                 parsed.forEach(item => {
-                    const existing = subjects.find(s =>
+                    let existing = subjects.find(s =>
                         s.name.toLowerCase().includes(item.matchKey) && s.type === item.type
                     );
                     if (existing) {
                         existing.tcc = item.tcc;
                         existing.tca = item.tca;
                         existing.simMiss = 0;
+                    } else {
+                        subjects.push({
+                            id: 'sub_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
+                            name: item.displayName,
+                            type: item.type,
+                            target: item.type === 'practical' ? 80 : 75,
+                            tcc: item.tcc,
+                            tca: item.tca,
+                            simMiss: 0
+                        });
                     }
                 });
 
@@ -369,38 +415,70 @@
         }
 
         function parseCollegeAttendanceText(rawText) {
-            const lines = rawText.split('\n').map(l => l.trim()).filter(Boolean);
+            // Normalize OCR quirks like "Paper - l" or "1" misread for "I"
+            const cleaned = rawText
+                .replace(/\|/g, ' ')
+                .replace(/[^\x20-\x7E\n]/g, ' ');
+            const lines = cleaned.split('\n').map(l => l.trim()).filter(Boolean);
             const results = [];
 
             const rowPatterns = [
-                { matchKey: 'anatomy', type: 'theory', regex: /anatomy.*?(paper|theory)/i },
-                { matchKey: 'anatomy', type: 'practical', regex: /anatomy.*?pract/i },
-                { matchKey: 'biochemistry', type: 'theory', regex: /bio\s*chem.*?(paper|theory)/i },
-                { matchKey: 'biochemistry', type: 'practical', regex: /bio\s*chem.*?pract/i },
-                { matchKey: 'community', type: 'theory', regex: /community.*?(paper|theory)/i },
-                { matchKey: 'community', type: 'practical', regex: /community.*?pract/i },
-                { matchKey: 'physiology', type: 'theory', regex: /physio.*?(paper|theory)/i },
-                { matchKey: 'physiology', type: 'practical', regex: /physio.*?pract/i }
+                { matchKey: 'anatomy', displayName: 'Anatomy - Theory', type: 'theory', regex: /anat[a-z]*.*?(paper|theory)/i },
+                { matchKey: 'anatomy', displayName: 'Anatomy - Practical', type: 'practical', regex: /anat[a-z]*.*?pract/i },
+                { matchKey: 'biochemistry', displayName: 'Biochemistry - Theory', type: 'theory', regex: /bio\s*chem[a-z]*.*?(paper|theory)/i },
+                { matchKey: 'biochemistry', displayName: 'Biochemistry - Practical', type: 'practical', regex: /bio\s*chem[a-z]*.*?pract/i },
+                { matchKey: 'community', displayName: 'Community Medicine - Theory', type: 'theory', regex: /comm[a-z]*.*?(paper|theory)/i },
+                { matchKey: 'community', displayName: 'Community Medicine - Practical', type: 'practical', regex: /comm[a-z]*.*?pract/i },
+                { matchKey: 'physiology', displayName: 'Physiology - Theory', type: 'theory', regex: /phys[a-z]*.*?(paper|theory)/i },
+                { matchKey: 'physiology', displayName: 'Physiology - Practical', type: 'practical', regex: /phys[a-z]*.*?pract/i }
             ];
 
             for (let i = 0; i < lines.length; i++) {
-                // Combine with next line in case "Community Medicine - \n Paper - I" wraps
-                const combined = lines[i] + ' ' + (lines[i + 1] || '');
+                // Skip header / info box lines
+                if (/^(subject|info|tcc\s*-|tca\s*-|red values)/i.test(lines[i])) continue;
+
+                // Combine current + next line to handle wrapped names like "Community Medicine -\nPaper - I"
+                const window2 = lines[i] + ' ' + (lines[i + 1] || '');
+                const window3 = window2 + ' ' + (lines[i + 2] || '');
+
                 for (const pat of rowPatterns) {
                     if (results.some(r => r.matchKey === pat.matchKey && r.type === pat.type)) continue;
-                    if (pat.regex.test(lines[i]) || pat.regex.test(combined)) {
-                        // Extract all standalone numbers after the subject text
-                        const numSource = pat.regex.test(lines[i]) ? lines[i] : combined;
-                        const nums = numSource.match(/\b\d+(\.\d+)?\b/g);
-                        if (nums && nums.length >= 2) {
-                            const integers = nums.filter(n => !n.includes('.')).map(Number);
-                            if (integers.length >= 2) {
-                                const tcc = integers[0];
-                                const tca = integers[1];
-                                if (tcc >= 0 && tca >= 0 && tca <= tcc + 5) {
-                                    results.push({ matchKey: pat.matchKey, type: pat.type, tcc, tca });
+                    const matchedDirect = pat.regex.test(lines[i]);
+                    const matchedWrap = !matchedDirect && pat.regex.test(window2);
+
+                    if (matchedDirect || matchedWrap) {
+                        // Look for TCC & TCA integers on the matched line (or next line if numbers wrapped)
+                        const candidates = matchedDirect
+                            ? [lines[i], window2, window3]
+                            : [window2, window3];
+
+                        let foundPair = null;
+                        for (const textChunk of candidates) {
+                            // Remove decimal percentage values (e.g. 97.56, 100.00) so only TCC & TCA remain
+                            const withoutPct = textChunk.replace(/\b\d{1,3}\.\d{1,2}\b/g, ' ');
+                            const ints = (withoutPct.match(/\b\d{1,3}\b/g) || []).map(Number);
+                            if (ints.length >= 2) {
+                                // Take the first valid pair where TCA <= TCC
+                                for (let k = 0; k < ints.length - 1; k++) {
+                                    const tcc = ints[k];
+                                    const tca = ints[k + 1];
+                                    if (tcc > 0 && tca >= 0 && tca <= tcc) {
+                                        foundPair = { tcc, tca };
+                                        break;
+                                    }
                                 }
                             }
+                            if (foundPair) break;
+                        }
+
+                        if (foundPair) {
+                            results.push({
+                                matchKey: pat.matchKey,
+                                displayName: pat.displayName,
+                                type: pat.type,
+                                tcc: foundPair.tcc,
+                                tca: foundPair.tca
+                            });
                         }
                     }
                 }
