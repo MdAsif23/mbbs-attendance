@@ -10,6 +10,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Phosphor Icons -->
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Tesseract.js (Free Offline Browser OCR for Screenshot Auto-Fill) -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -311,41 +313,100 @@
         const STORAGE_KEY_BATCH = 'universal_att_batch_v1';
 
         const MBBS_SAMPLE = [
-            { id: 's1', name: 'Anatomy - Theory', type: 'theory', target: 75, tcc: 41, tca: 40, simMiss: 0 },
+            { id: 's1', name: 'Anatomy - Theory', type: 'theory', target: 75, tcc: 42, tca: 41, simMiss: 0 },
             { id: 's2', name: 'Anatomy - Practical', type: 'practical', target: 80, tcc: 55, tca: 55, simMiss: 0 },
-            { id: 's3', name: 'Biochemistry - Theory', type: 'theory', target: 75, tcc: 22, tca: 21, simMiss: 0 },
-            { id: 's4', name: 'Biochemistry - Practical', type: 'practical', target: 80, tcc: 20, tca: 20, simMiss: 0 },
-            { id: 's5', name: 'Physiology - Theory', type: 'theory', target: 75, tcc: 39, tca: 38, simMiss: 0 },
+            { id: 's3', name: 'Biochemistry - Theory', type: 'theory', target: 75, tcc: 25, tca: 24, simMiss: 0 },
+            { id: 's4', name: 'Biochemistry - Practical', type: 'practical', target: 80, tcc: 22, tca: 22, simMiss: 0 },
+            { id: 's5', name: 'Physiology - Theory', type: 'theory', target: 75, tcc: 40, tca: 39, simMiss: 0 },
             { id: 's6', name: 'Physiology - Practical', type: 'practical', target: 80, tcc: 22, tca: 20, simMiss: 0 },
             { id: 's7', name: 'Community Medicine - Theory', type: 'theory', target: 75, tcc: 8, tca: 6, simMiss: 0 },
             { id: 's8', name: 'Community Medicine - Practical', type: 'practical', target: 80, tcc: 12, tca: 12, simMiss: 0 }
         ];
+        // --- Screenshot Auto-Fill (Offline OCR tuned for SDUAHER Attendance Summary App) ---
+        async function handleScreenshotUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const btn = document.getElementById('screenshot-btn');
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i class="ph ph-spinner animate-spin"></i> Scanning...`;
 
-        const BATCH_TIMETABLES = {
-            A: {
-                MON: { anat_th: 1, phys_th: 1, anat_pr: 4 },
-                TUE: { phys_th: 1, bioc_th: 1, anat_th: 1, bioc_pr: 2, anat_pr: 2 },
-                WED: { bioc_th: 1, anat_th: 1, phys_th: 1, phys_pr: 2, anat_pr: 2 },
-                THU: { anat_th: 1, anat_pr: 4 },
-                FRI: { anat_th: 1, phys_th: 1, bioc_th: 1, bioc_pr: 2 },
-                SAT: { anat_th: 1, bioc_th: 1, phys_th: 1, phys_pr: 2, comm_th: 1 }
-            },
-            B: {
-                MON: { anat_th: 1, phys_th: 1, phys_pr: 2, anat_pr: 2 },
-                TUE: { phys_th: 1, bioc_th: 1, anat_th: 1, anat_pr: 4 },
-                WED: { bioc_th: 1, anat_th: 1, phys_th: 1, bioc_pr: 2, anat_pr: 2 },
-                THU: { anat_th: 1, phys_pr: 2, anat_pr: 2 },
-                FRI: { anat_th: 1, phys_th: 1, bioc_th: 1, anat_pr: 2 },
-                SAT: { anat_th: 1, bioc_th: 1, phys_th: 1, bioc_pr: 2, comm_th: 1 }
-            },
-            C: {
-                MON: { anat_th: 1, phys_th: 1, bioc_pr: 2, anat_pr: 2 },
-                TUE: { phys_th: 1, bioc_th: 1, anat_th: 1, phys_pr: 2, anat_pr: 2 },
-                WED: { bioc_th: 1, anat_th: 1, phys_th: 1, anat_pr: 4 },
-                THU: { anat_th: 1, bioc_pr: 2, anat_pr: 2 },
-                FRI: { anat_th: 1, phys_th: 1, bioc_th: 1, phys_pr: 2 },
-                SAT: { anat_th: 1, bioc_th: 1, phys_th: 1, anat_pr: 2, comm_th: 1 }
+            try {
+                // Step 1: Try free client-side OCR (works on GitHub Pages & phones with NO API key!)
+                if (typeof Tesseract === 'undefined') {
+                    throw new Error('OCR library is still loading. Please try again in a moment.');
+                }
+
+                const { data: { text } } = await Tesseract.recognize(file, 'eng');
+                const parsed = parseCollegeAttendanceText(text);
+
+                if (parsed.length === 0) {
+                    throw new Error('Could not match rows. Make sure the full table is visible.');
+                }
+
+                // Merge extracted numbers into existing rows (preserving order & targets)
+                parsed.forEach(item => {
+                    const existing = subjects.find(s =>
+                        s.name.toLowerCase().includes(item.matchKey) && s.type === item.type
+                    );
+                    if (existing) {
+                        existing.tcc = item.tcc;
+                        existing.tca = item.tca;
+                        existing.simMiss = 0;
+                    }
+                });
+
+                saveSubjects();
+                renderAll();
+                showToast(`Auto-filled ${parsed.length} rows from screenshot!`);
+            } catch (err) {
+                showToast(err?.message || 'Could not read screenshot. Try a clearer crop.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+                event.target.value = '';
             }
+        }
+
+        function parseCollegeAttendanceText(rawText) {
+            const lines = rawText.split('\n').map(l => l.trim()).filter(Boolean);
+            const results = [];
+
+            const rowPatterns = [
+                { matchKey: 'anatomy', type: 'theory', regex: /anatomy.*?(paper|theory)/i },
+                { matchKey: 'anatomy', type: 'practical', regex: /anatomy.*?pract/i },
+                { matchKey: 'biochemistry', type: 'theory', regex: /bio\s*chem.*?(paper|theory)/i },
+                { matchKey: 'biochemistry', type: 'practical', regex: /bio\s*chem.*?pract/i },
+                { matchKey: 'community', type: 'theory', regex: /community.*?(paper|theory)/i },
+                { matchKey: 'community', type: 'practical', regex: /community.*?pract/i },
+                { matchKey: 'physiology', type: 'theory', regex: /physio.*?(paper|theory)/i },
+                { matchKey: 'physiology', type: 'practical', regex: /physio.*?pract/i }
+            ];
+
+            for (let i = 0; i < lines.length; i++) {
+                // Combine with next line in case "Community Medicine - \n Paper - I" wraps
+                const combined = lines[i] + ' ' + (lines[i + 1] || '');
+                for (const pat of rowPatterns) {
+                    if (results.some(r => r.matchKey === pat.matchKey && r.type === pat.type)) continue;
+                    if (pat.regex.test(lines[i]) || pat.regex.test(combined)) {
+                        // Extract all standalone numbers after the subject text
+                        const numSource = pat.regex.test(lines[i]) ? lines[i] : combined;
+                        const nums = numSource.match(/\b\d+(\.\d+)?\b/g);
+                        if (nums && nums.length >= 2) {
+                            const integers = nums.filter(n => !n.includes('.')).map(Number);
+                            if (integers.length >= 2) {
+                                const tcc = integers[0];
+                                const tca = integers[1];
+                                if (tcc >= 0 && tca >= 0 && tca <= tcc + 5) {
+                                    results.push({ matchKey: pat.matchKey, type: pat.type, tcc, tca });
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            return results;
+        }
         };
 
         const HOLIDAYS_LIST = [
