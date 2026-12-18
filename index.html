@@ -662,8 +662,34 @@
 
         let subjects = [];
         let selectedBatch = 'A';
-        @@ let subjects = []; let selectedBatch = 'A'; // Weekly timetable hours per batch (SDUAHER Phase-I schedule) // Theory = 1h/class, Practical = 2h/class const BATCH_TIMETABLES = { A: { MON: { anat_th: 1, phys_th: 1, anat_pr: 4 }, TUE: { phys_th: 1, bioc_th: 1, anat_th: 1, bioc_pr: 2, anat_pr: 2 }, WED: { bioc_th: 1, anat_th: 1, phys_th: 1, phys_pr: 2, anat_pr: 2 }, THU: { anat_th: 1, anat_pr: 4 }, FRI: { anat_th: 1, phys_th: 1, bioc_th: 1, bioc_pr: 2 }, SAT: { anat_th: 1, bioc_th: 1, phys_th: 1, phys_pr: 2, comm_th: 1 } }, B: { MON: { anat_th: 1, phys_th: 1, anat_pr: 4 }, TUE: { phys_th: 1, bioc_th: 1, anat_th: 1, phys_pr: 2, anat_pr: 2 }, WED: { bioc_th: 1, anat_th: 1, phys_th: 1, bioc_pr: 2, anat_pr: 2 }, THU: { anat_th: 1, anat_pr: 4 }, FRI: { anat_th: 1, phys_th: 1, bioc_th: 1, phys_pr: 2 }, SAT: { anat_th: 1, bioc_th: 1, phys_th: 1, bioc_pr: 2, comm_th: 1 } }, C: { MON: { anat_th: 1, phys_th: 1, anat_pr: 4 }, TUE: { phys_th: 1, bioc_th: 1, anat_th: 1, anat_pr: 2, comm_pr: 2 }, WED: { bioc_th: 1, anat_th: 1, phys_th: 1, bioc_pr: 2, anat_pr: 2 }, THU: { anat_th: 1, anat_pr: 4 }, FRI: { anat_th: 1, phys_th: 1, bioc_th: 1, phys_pr: 2 }, SAT: { anat_th: 1, bioc_th: 1, phys_th: 1, bioc_pr: 2, comm_th: 1 } } }; // --- Storage & Helpers ---
-
+        // Weekly timetable hours per batch (SDUAHER Phase-I schedule)
+        // Theory = 1h/class, Practical = 2h/class
+        const BATCH_TIMETABLES = {
+            A: {
+                MON: { anat_th: 1, phys_th: 1, anat_pr: 4 },
+                TUE: { phys_th: 1, bioc_th: 1, anat_th: 1, bioc_pr: 2, anat_pr: 2 },
+                WED: { bioc_th: 1, anat_th: 1, phys_th: 1, phys_pr: 2, anat_pr: 2 },
+                THU: { anat_th: 1, anat_pr: 4 },
+                FRI: { anat_th: 1, phys_th: 1, bioc_th: 1, bioc_pr: 2 },
+                SAT: { anat_th: 1, bioc_th: 1, phys_th: 1, phys_pr: 2, comm_th: 1 }
+            },
+            B: {
+                MON: { anat_th: 1, phys_th: 1, anat_pr: 4 },
+                TUE: { phys_th: 1, bioc_th: 1, anat_th: 1, phys_pr: 2, anat_pr: 2 },
+                WED: { bioc_th: 1, anat_th: 1, phys_th: 1, bioc_pr: 2, anat_pr: 2 },
+                THU: { anat_th: 1, anat_pr: 4 },
+                FRI: { anat_th: 1, phys_th: 1, bioc_th: 1, phys_pr: 2 },
+                SAT: { anat_th: 1, bioc_th: 1, phys_th: 1, bioc_pr: 2, comm_th: 1 }
+            },
+            C: {
+                MON: { anat_th: 1, phys_th: 1, anat_pr: 4 },
+                TUE: { phys_th: 1, bioc_th: 1, anat_th: 1, anat_pr: 2, comm_pr: 2 },
+                WED: { bioc_th: 1, anat_th: 1, phys_th: 1, bioc_pr: 2, anat_pr: 2 },
+                THU: { anat_th: 1, anat_pr: 4 },
+                FRI: { anat_th: 1, phys_th: 1, bioc_th: 1, phys_pr: 2 },
+                SAT: { anat_th: 1, bioc_th: 1, phys_th: 1, bioc_pr: 2, comm_th: 1 }
+            }
+        };
         // --- Storage & Helpers ---
         function loadState() {
             try {
