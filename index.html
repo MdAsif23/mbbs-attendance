@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MBBS Attendance & Safe Leave Calculator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            200: '#a7f3d0',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            900: '#064e3b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button { opacity: 1; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen pb-16">
+
+    <!-- Header -->
+    <header class="bg-brand-900 text-white sticky top-0 z-30 shadow-md">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h1 class="text-lg sm:text-xl font-bold tracking-tight flex items-center gap-2">
+                    <i class="ph-fill ph-stethoscope text-brand-500 text-2xl"></i>
+                    MBBS Attendance &amp; Leave Calculator
+                </h1>
+                <p class="text-xs text-brand-100/90 mt-0.5">Editable TCC/TCA • 75% Theory &amp; 80% Practical • SDUAHER Phase-I Timetable &amp; Holidays</p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+                <button onclick="copySummary()" class="text-xs bg-white/10 hover:bg-white/20 px-3 py-2 rounded-lg font-medium transition flex items-center gap-1.5" title="Copy text summary">
+                    <i class="ph ph-copy"></i> Copy Summary
+                </button>
+                <button onclick="downloadCSV()" class="text-xs bg-white/10 hover:bg-white/20 px-3 py-2 rounded-lg font-medium transition flex items-center gap-1.5" title="Download CSV backup">
+                    <i class="ph ph-download-simple"></i> CSV
+                </button>
+                <button onclick="openClearModal()" class="text-xs bg-white/10 hover:bg-white/20 px-3 py-2 rounded-lg font-medium transition flex items-center gap-1.5">
+                    <i class="ph ph-trash"></i> Clear All
+                </button>
+                <button onclick="loadSampleTemplate()" class="text-xs bg-brand-600 hover:bg-brand-500 px-3 py-2 rounded-lg font-semibold transition flex items-center gap-1.5 shadow-sm">
+                    <i class="ph ph-magic-wand"></i> Load MBBS Sample
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 pt-5 space-y-5">
+
+        <!-- Editable Student Info Card -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-1.5">
+                <i class="ph-fill ph-user-circle text-brand-600 text-sm"></i> Your Details (Optional)
+            </h2>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-sm">
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Full Name</label>
+                    <input id="student-name" type="text" placeholder="Enter your name" oninput="saveProfile()"
+                        class="w-full border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Roll / Reg. Number</label>
+                    <input id="student-reg" type="text" placeholder="e.g. 26MB1002" oninput="saveProfile()"
+                        class="w-full border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Course / Semester</label>
+                    <input id="student-batch" type="text" placeholder="e.g. MBBS Phase-I" oninput="saveProfile()"
+                        class="w-full border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Practical Batch</label>
+                    <select id="batch-selector" onchange="onBatchChange(this.value)"
+                        class="w-full border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-3 py-2 font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                        <option value="A">Batch A (1–85)</option>
+                        <option value="B">Batch B (86–170)</option>
+                        <option value="C">Batch C (171–250)</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <!-- Live KPI Summary -->
+        <section id="kpi-container" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <!-- Populated by JS -->
+        </section>
+
+        <!-- Editable Subjects Table -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                        <i class="ph-fill ph-table text-brand-600"></i>
+                        Your Subjects &amp; Hours
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Edit any box directly, or upload an attendance screenshot to auto-fill with Gemini Vision.</p>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <input type="file" id="screenshot-input" accept="image/*" class="hidden" onchange="handleScreenshotUpload(event)">
+                    <button id="screenshot-btn" onclick="document.getElementById('screenshot-input').click()"
+                        class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-3.5 py-2 rounded-xl font-semibold transition flex items-center gap-1.5">
+                        <i class="ph-fill ph-camera"></i> Auto-Fill from Screenshot
+                    </button>
+                    <button onclick="addSubjectRow()" class="text-xs bg-brand-600 hover:bg-brand-700 text-white px-3.5 py-2 rounded-xl font-semibold transition flex items-center gap-1.5 shadow-sm">
+                        <i class="ph-bold ph-plus"></i> Add Subject
+                    </button>
+                </div>
+            </div>
+
+            <!-- Responsive Table Wrapper -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[820px]">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                            <th class="px-4 py-3">Subject Name</th>
+                            <th class="px-3 py-3 w-32">Type</th>
+                            <th class="px-3 py-3 w-20">Target %</th>
+                            <th class="px-3 py-3 w-24">Conducted (TCC)</th>
+                            <th class="px-3 py-3 w-24">Attended (TCA)</th>
+                            <th class="px-3 py-3 w-24 text-center">Current %</th>
+                            <th class="px-3 py-3 w-32 text-center">What-If Miss</th>
+                            <th class="px-4 py-3 w-48">Safe Leaves / Action</th>
+                            <th class="px-3 py-3 w-12 text-center">Del</th>
+                        </tr>
+                    </thead>
+                    <tbody id="subjects-tbody" class="divide-y divide-slate-100 text-sm">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="hidden p-10 text-center space-y-3">
+                <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-2xl">
+                    <i class="ph ph-notebook"></i>
+                </div>
+                <p class="text-sm font-semibold text-slate-700">No subjects added yet</p>
+                <p class="text-xs text-slate-500 max-w-xs mx-auto">Click <strong>Add Subject</strong> to enter your own subjects, or click <strong>Load MBBS Sample</strong> to pre-fill Phase-I subjects.</p>
+                <div class="flex justify-center gap-2 pt-1">
+                    <button onclick="addSubjectRow()" class="px-4 py-2 text-xs font-semibold bg-brand-600 text-white rounded-xl hover:bg-brand-700 transition">Add First Subject</button>
+                    <button onclick="loadSampleTemplate()" class="px-4 py-2 text-xs font-semibold bg-slate-100 text-slate-700 rounded-xl hover:bg-slate-200 transition">Load MBBS Sample</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Date-Range Trip / Leave Planner -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h3 class="font-bold text-slate-800 flex items-center gap-2 text-sm">
+                        <span class="w-7 h-7 rounded-lg bg-sky-50 text-sky-600 border border-sky-200 flex items-center justify-center">
+                            <i class="ph-fill ph-calendar-blank text-sm"></i>
+                        </span>
+                        Date-Range Trip / Leave Planner
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Skips Sundays, 3rd Saturdays &amp; listed holidays automatically using your selected <strong>Batch</strong> timetable.</p>
+                </div>
+                <span id="planner-batch-badge" class="text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200 px-2.5 py-0.5 rounded-full">
+                    Batch A
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Start Date</label>
+                    <input id="plan-start" type="date" onchange="runTripPlanner()"
+                        class="w-full border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">End Date</label>
+                    <input id="plan-end" type="date" onchange="runTripPlanner()"
+                        class="w-full border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <button onclick="runTripPlanner()"
+                    class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 shadow-sm">
+                    <i class="ph-bold ph-chart-line-down"></i> Simulate Leave Impact
+                </button>
+            </div>
+
+            <div id="planner-results" class="hidden space-y-3 pt-1">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+        <!-- Formula Quick Reference -->
+        <section class="bg-slate-100/80 rounded-2xl p-4 sm:p-5 border border-slate-200 text-xs text-slate-600 space-y-2">
+            <h3 class="font-bold text-slate-800 flex items-center gap-1.5 text-sm">
+                <i class="ph-fill ph-calculator text-brand-600"></i> How It Calculates
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                <div class="bg-white p-3 rounded-xl border border-slate-200/80">
+                    <p class="font-semibold text-slate-800">Current %</p>
+                    <p class="text-slate-500 mt-0.5">(TCA ÷ TCC) × 100</p>
+                </div>
+                <div class="bg-white p-3 rounded-xl border border-slate-200/80">
+                    <p class="font-semibold text-emerald-700">Safe Leaves (when ≥ target)</p>
+                    <p class="text-slate-500 mt-0.5">⌊ (TCA ÷ Target) − TCC ⌋ hrs<br><span class="text-[11px]">Theory: 1h = 1 cls • Practical: 2h = 1 cls</span></p>
+                </div>
+                <div class="bg-white p-3 rounded-xl border border-slate-200/80">
+                    <p class="font-semibold text-rose-700">Classes Needed (when &lt; target)</p>
+                    <p class="text-slate-500 mt-0.5">⌈ (Target × TCC − TCA) ÷ (1 − Target) ⌉ hrs</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Gemini AI Attendance Advisor -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="font-bold text-slate-800 flex items-center gap-2 text-sm">
+                    <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-brand-500 to-emerald-700 text-white flex items-center justify-center shadow-sm">
+                        <i class="ph-fill ph-sparkle text-sm"></i>
+                    </span>
+                    Ask Gemini AI Attendance Advisor
+                </h3>
+                <span class="text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                    Powered by gemini-3-flash-preview
+                </span>
+            </div>
+            <p class="text-xs text-slate-500">Gemini reads your live table values and holiday list to give personalized leave advice.</p>
+
+            <!-- Quick Prompt Chips -->
+            <div class="flex flex-wrap gap-1.5">
+                <button onclick="askGeminiQuick('Which subject is at the highest risk right now and what should I do?')"
+                    class="text-[11px] bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 border border-slate-200 px-2.5 py-1 rounded-full transition font-medium">
+                    Highest risk subject?
+                </button>
+                <button onclick="askGeminiQuick('How can I plan a 3-day break safely without dropping below 75% theory or 80% practical?')"
+                    class="text-[11px] bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 border border-slate-200 px-2.5 py-1 rounded-full transition font-medium">
+                    Plan a safe 3-day break
+                </button>
+                <button onclick="askGeminiQuick('Give me a crisp summary of my current attendance status and safe leaves.')"
+                    class="text-[11px] bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 border border-slate-200 px-2.5 py-1 rounded-full transition font-medium">
+                    Summarize my status
+                </button>
+            </div>
+
+            <!-- Input Row -->
+            <div class="flex gap-2">
+                <input id="ai-prompt" type="text" placeholder="Ask e.g. Can I skip tomorrow's Physiology practical?"
+                    onkeydown="if(event.key==='Enter') askGemini()"
+                    class="flex-1 border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                <button id="ai-btn" onclick="askGemini()"
+                    class="bg-brand-600 hover:bg-brand-700 text-white px-4 py-2.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 shadow-sm whitespace-nowrap">
+                    <i class="ph-fill ph-paper-plane-right"></i> Ask AI
+                </button>
+            </div>
+
+            <!-- AI Response Box -->
+            <div id="ai-response-box" class="hidden rounded-xl bg-slate-50 border border-slate-200 p-4 text-xs leading-relaxed text-slate-700 whitespace-pre-wrap"></div>
+        </section>
+
+        <!-- Holidays Taken into Account -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                    <h3 class="font-bold text-slate-800 flex items-center gap-1.5 text-sm">
+                        <i class="ph-fill ph-sun-horizon text-amber-500 text-base"></i>
+                        Holidays Taken into Account (2026–27)
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Projected from SDUAHER's 2026 General Holiday circular. <strong>All Sundays and 3rd Saturdays are also holidays.</strong></p>
+                </div>
+            </div>
+            <div id="holidays-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50 flex items-center gap-2">
+        <i class="ph-fill ph-check-circle text-brand-500"></i>
+        <span id="toast-msg">Updated!</span>
+    </div>
+
+    <!-- Clear Confirmation Modal -->
+    <div id="clear-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+            <h3 class="font-bold text-slate-900 text-base">Clear All Data?</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">This will remove all subjects and profile fields from this browser so a new person can start fresh.</p>
+            <div class="flex gap-2 justify-end pt-2">
+                <button onclick="closeClearModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">Cancel</button>
+                <button onclick="confirmClearAll()" class="px-4 py-2 text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700 rounded-xl transition">Yes, Clear All</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY_SUBJECTS = 'universal_att_subjects_v1';
+        const STORAGE_KEY_PROFILE = 'universal_att_profile_v1';
+        const STORAGE_KEY_BATCH = 'universal_att_batch_v1';
+
+        const MBBS_SAMPLE = [
+            { id: 's1', name: 'Anatomy - Theory', type: 'theory', target: 75, tcc: 41, tca: 40, simMiss: 0 },
+            { id: 's2', name: 'Anatomy - Practical', type: 'practical', target: 80, tcc: 55, tca: 55, simMiss: 0 },
+            { id: 's3', name: 'Biochemistry - Theory', type: 'theory', target: 75, tcc: 22, tca: 21, simMiss: 0 },
+            { id: 's4', name: 'Biochemistry - Practical', type: 'practical', target: 80, tcc: 20, tca: 20, simMiss: 0 },
+            { id: 's5', name: 'Physiology - Theory', type: 'theory', target: 75, tcc: 39, tca: 38, simMiss: 0 },
+            { id: 's6', name: 'Physiology - Practical', type: 'practical', target: 80, tcc: 22, tca: 20, simMiss: 0 },
+            { id: 's7', name: 'Community Medicine - Theory', type: 'theory', target: 75, tcc: 8, tca: 6, simMiss: 0 },
+            { id: 's8', name: 'Community Medicine - Practical', type: 'practical', target: 80, tcc: 12, tca: 12, simMiss: 0 }
+        ];
+
+        const BATCH_TIMETABLES = {
+            A: {
+                MON: { anat_th: 1, phys_th: 1, anat_pr: 4 },
+                TUE: { phys_th: 1, bioc_th: 1, anat_th: 1, bioc_pr: 2, anat_pr: 2 },
+                WED: { bioc_th: 1, anat_th: 1, phys_th: 1, phys_pr: 2, anat_pr: 2 },
+                THU: { anat_th: 1, anat_pr: 4 },
+                FRI: { anat_th: 1, phys_th: 1, bioc_th: 1, bioc_pr: 2 },
+                SAT: { anat_th: 1, bioc_th: 1, phys_th: 1, phys_pr: 2, comm_th: 1 }
+            },
+            B: {
+                MON: { anat_th: 1, phys_th: 1, phys_pr: 2, anat_pr: 2 },
+                TUE: { phys_th: 1, bioc_th: 1, anat_th: 1, anat_pr: 4 },
+                WED: { bioc_th: 1, anat_th: 1, phys_th: 1, bioc_pr: 2, anat_pr: 2 },
+                THU: { anat_th: 1, phys_pr: 2, anat_pr: 2 },
+                FRI: { anat_th: 1, phys_th: 1, bioc_th: 1, anat_pr: 2 },
+                SAT: { anat_th: 1, bioc_th: 1, phys_th: 1, bioc_pr: 2, comm_th: 1 }
+            },
+            C: {
+                MON: { anat_th: 1, phys_th: 1, bioc_pr: 2, anat_pr: 2 },
+                TUE: { phys_th: 1, bioc_th: 1, anat_th: 1, phys_pr: 2, anat_pr: 2 },
+                WED: { bioc_th: 1, anat_th: 1, phys_th: 1, anat_pr: 4 },
+                THU: { anat_th: 1, bioc_pr: 2, anat_pr: 2 },
+                FRI: { anat_th: 1, phys_th: 1, bioc_th: 1, phys_pr: 2 },
+                SAT: { anat_th: 1, bioc_th: 1, phys_th: 1, anat_pr: 2, comm_th: 1 }
+            }
+        };
+
+        const HOLIDAYS_LIST = [
+            { date: '2026-12-25', name: 'Christmas' },
+            { date: '2027-01-15', name: 'Makara Sankranti (projected)' },
+            { date: '2027-01-26', name: 'Republic Day' },
+            { date: '2027-03-19', name: 'Ugadhi (projected)' },
+            { date: '2027-04-03', name: 'Good Friday (projected)' },
+            { date: '2027-04-14', name: 'Dr. B.R. Ambedkar Jayanthi' },
+            { date: '2027-04-20', name: 'Basava Jayanthi (projected)' },
+            { date: '2027-05-01', name: "Labour's Day" },
+            { date: '2027-05-28', name: 'Bakrid (projected)' },
+            { date: '2027-06-26', name: 'Muharram (projected)' }
+        ];
+
+        let subjects = [];
+        let selectedBatch = 'A';
+
+        // --- Storage & Helpers ---
+        function loadState() {
+            try {
+                const savedProf = JSON.parse(localStorage.getItem(STORAGE_KEY_PROFILE) || '{}');
+                document.getElementById('student-name').value = savedProf.name || '';
+                document.getElementById('student-reg').value = savedProf.reg || '';
+                document.getElementById('student-batch').value = savedProf.batch || '';
+            } catch (e) {}
+
+            try {
+                const savedBatch = localStorage.getItem(STORAGE_KEY_BATCH);
+                if (savedBatch && BATCH_TIMETABLES[savedBatch]) selectedBatch = savedBatch;
+                document.getElementById('batch-selector').value = selectedBatch;
+                document.getElementById('planner-batch-badge').textContent = `Batch ${selectedBatch}`;
+            } catch (e) {}
+
+            try {
+                const savedSubs = JSON.parse(localStorage.getItem(STORAGE_KEY_SUBJECTS) || 'null');
+                if (Array.isArray(savedSubs) && savedSubs.length > 0) {
+                    subjects = savedSubs.map(s => ({ ...s, simMiss: Number(s.simMiss) || 0 }));
+                } else {
+                    subjects = JSON.parse(JSON.stringify(MBBS_SAMPLE));
+                }
+            } catch (e) {
+                subjects = JSON.parse(JSON.stringify(MBBS_SAMPLE));
+            }
+        }
+
+        function saveSubjects() {
+            try { localStorage.setItem(STORAGE_KEY_SUBJECTS, JSON.stringify(subjects)); } catch (e) {}
+        }
+
+        function saveProfile() {
+            try {
+                localStorage.setItem(STORAGE_KEY_PROFILE, JSON.stringify({
+                    name: document.getElementById('student-name').value,
+                    reg: document.getElementById('student-reg').value,
+                    batch: document.getElementById('student-batch').value
+                }));
+            } catch (e) {}
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[m]);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('opacity-0');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => toast.classList.add('opacity-0'), 2400);
+        }
+
+        // --- Math ---
+        function calcStats(tca, tcc, targetPct) {
+            const attended = Math.max(0, Number(tca) || 0);
+            const conducted = Math.max(0, Number(tcc) || 0);
+            const target = Math.min(99, Math.max(1, Number(targetPct) || 75)) / 100;
+
+            if (conducted === 0) return { pct: 0, safeBunks: 0, needAttend: 0, status: 'empty' };
+            const pct = (attended / conducted) * 100;
+            if (pct >= target * 100) {
+                const safeBunks = Math.max(0, Math.floor((attended / target) - conducted));
+                return { pct, safeBunks, needAttend: 0, status: safeBunks === 0 ? 'borderline' : 'safe' };
+            }
+            const needAttend = Math.max(0, Math.ceil((target * conducted - attended) / (1 - target)));
+            return { pct, safeBunks: 0, needAttend, status: 'danger' };
+        }
+
+        function renderResultCell(s) {
+            const st = calcStats(s.tca, s.tcc, s.target);
+            if (st.status === 'empty') {
+                return `<span class="text-xs text-slate-400">Enter TCC/TCA</span>`;
+            }
+            const isPrac = s.type === 'practical';
+            if (st.status === 'safe') {
+                const cls = isPrac ? Math.floor(st.safeBunks / 2) : st.safeBunks;
+                return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    Can miss ${st.safeBunks}h (${cls} cls)
+                </span>`;
+            }
+            if (st.status === 'borderline') {
+                return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-300">
+                    0 safe leaves left
+                </span>`;
+            }
+            const cls = isPrac ? Math.ceil(st.needAttend / 2) : st.needAttend;
+            return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                Attend next ${st.needAttend}h (${cls} cls)
+            </span>`;
+        }
+
+        // --- Rendering ---
+        function renderKPIs() {
+            const el = document.getElementById('kpi-container');
+            let totalTCC = 0, totalTCA = 0, totalSafe = 0, atRisk = 0;
+            subjects.forEach(s => {
+                totalTCC += Number(s.tcc) || 0;
+                totalTCA += Number(s.tca) || 0;
+                const st = calcStats(s.tca, s.tcc, s.target);
+                totalSafe += st.safeBunks;
+                if (st.status === 'danger' || st.status === 'borderline') atRisk++;
+            });
+            const overall = totalTCC === 0 ? '—' : ((totalTCA / totalTCC) * 100).toFixed(1) + '%';
+            el.innerHTML = `
+                <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Overall</p>
+                    <p class="text-2xl font-extrabold text-brand-700 mt-0.5">${overall}</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">${totalTCA}/${totalTCC} hrs</p>
+                </div>
+                <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Safe Leaves</p>
+                    <p class="text-2xl font-extrabold text-emerald-600 mt-0.5">${totalSafe}h</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Total across subjects</p>
+                </div>
+                <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">At Risk / Edge</p>
+                    <p class="text-2xl font-extrabold ${atRisk > 0 ? 'text-amber-500' : 'text-slate-700'} mt-0.5">${atRisk}</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Need attention</p>
+                </div>
+                <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Thresholds</p>
+                    <p class="text-sm font-bold text-slate-700 mt-1">75% <span class="font-normal text-slate-400">Theory</span></p>
+                    <p class="text-sm font-bold text-slate-700">80% <span class="font-normal text-slate-400">Practical</span></p>
+                </div>
+            `;
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('subjects-tbody');
+            const emptyState = document.getElementById('empty-state');
+            if (subjects.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            tbody.innerHTML = subjects.map(s => {
+                const simMissClasses = Number(s.simMiss) || 0;
+                const simMissHours = s.type === 'practical' ? simMissClasses * 2 : simMissClasses;
+                const effTcc = (Number(s.tcc) || 0) + simMissHours;
+                const st = calcStats(s.tca, effTcc, s.target);
+                const pctColor = st.status === 'danger' ? 'text-rose-600' :
+                                 st.status === 'borderline' ? 'text-amber-600' :
+                                 st.status === 'empty' ? 'text-slate-400' : 'text-emerald-700';
+                return `
+                <tr class="hover:bg-slate-50/70 transition">
+                    <td class="px-4 py-2.5">
+                        <input type="text" value="${escapeHtml(s.name)}" placeholder="Subject name"
+                            oninput="updateField('${s.id}', 'name', this.value)"
+                            class="w-full border border-slate-200 bg-white rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </td>
+                    <td class="px-3 py-2.5">
+                        <select onchange="updateType('${s.id}', this.value)"
+                            class="w-full border border-slate-200 bg-white rounded-lg px-2 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="theory" ${s.type === 'theory' ? 'selected' : ''}>Theory (1h)</option>
+                            <option value="practical" ${s.type === 'practical' ? 'selected' : ''}>Practical (2h)</option>
+                        </select>
+                    </td>
+                    <td class="px-3 py-2.5">
+                        <input type="number" min="1" max="99" value="${s.target}"
+                            oninput="updateField('${s.id}', 'target', this.value)"
+                            class="w-full border border-slate-200 bg-white rounded-lg px-2 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </td>
+                    <td class="px-3 py-2.5">
+                        <input type="number" min="0" value="${s.tcc}"
+                            oninput="updateField('${s.id}', 'tcc', this.value)"
+                            class="w-full border border-slate-200 bg-white rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </td>
+                    <td class="px-3 py-2.5">
+                        <input type="number" min="0" value="${s.tca}"
+                            oninput="updateField('${s.id}', 'tca', this.value)"
+                            class="w-full border border-slate-200 bg-white rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </td>
+                    <td id="pct-${s.id}" class="px-3 py-2.5 text-center font-bold ${pctColor}">
+                        ${st.status === 'empty' ? '—' : st.pct.toFixed(1) + '%'}
+                        ${simMissClasses > 0 ? `<div class="text-[10px] text-amber-600 font-medium">(${simMissClasses} missed)</div>` : ''}
+                    </td>
+                    <td class="px-3 py-2.5 text-center">
+                        <div class="flex flex-col items-center gap-0.5">
+                            <input type="range" min="0" max="10" value="${simMissClasses}"
+                                oninput="updateSimMiss('${s.id}', this.value)"
+                                class="w-24 accent-amber-500 cursor-pointer">
+                            <span id="sim-label-${s.id}" class="text-[10px] font-medium ${simMissClasses > 0 ? 'text-amber-700' : 'text-slate-400'}">
+                                +${simMissClasses} cls (${simMissHours}h)
+                            </span>
+                        </div>
+                    </td>
+                    <td id="res-${s.id}" class="px-4 py-2.5">
+                        ${renderResultCell({ ...s, tcc: effTcc })}
+                    </td>
+                    <td class="px-3 py-2.5 text-center">
+                        <button onclick="removeSubject('${s.id}')" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition" title="Delete row">
+                            <i class="ph ph-trash text-base"></i>
+                        </button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function renderHolidays() {
+            const listEl = document.getElementById('holidays-list');
+            if (!listEl) return;
+            listEl.innerHTML = HOLIDAYS_LIST.map(h => {
+                const d = new Date(h.date + 'T00:00:00');
+                const formatted = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', weekday: 'short' });
+                return `
+                <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 flex items-center justify-between gap-2">
+                    <div>
+                        <p class="font-semibold text-amber-950 text-xs">${h.name}</p>
+                        <p class="text-[11px] text-amber-800">${formatted}</p>
+                    </div>
+                    <i class="ph-fill ph-sparkle text-amber-500"></i>
+                </div>`;
+            }).join('');
+        }
+
+        function renderAll() {
+            renderKPIs();
+            renderTable();
+            renderHolidays();
+        }
+
+        // --- Row Actions ---
+        function updateField(id, field, value) {
+            const s = subjects.find(x => x.id === id);
+            if (!s) return;
+            if (field === 'name') s.name = value;
+            else if (field === 'target') s.target = Math.min(99, Math.max(1, Number(value) || 75));
+            else s[field] = Math.max(0, Number(value) || 0);
+            saveSubjects();
+            renderKPIs();
+            updateRowLive(s);
+        }
+
+        function updateSimMiss(id, val) {
+            const s = subjects.find(x => x.id === id);
+            if (!s) return;
+            s.simMiss = Math.max(0, Number(val) || 0);
+            updateRowLive(s);
+        }
+
+        function updateRowLive(s) {
+            const missCls = Number(s.simMiss) || 0;
+            const missHrs = s.type === 'practical' ? missCls * 2 : missCls;
+            const effTcc = (Number(s.tcc) || 0) + missHrs;
+            const lbl = document.getElementById(`sim-label-${s.id}`);
+            if (lbl) {
+                lbl.textContent = `+${missCls} cls (${missHrs}h)`;
+                lbl.className = `text-[10px] font-medium ${missCls > 0 ? 'text-amber-700' : 'text-slate-400'}`;
+            }
+            const pctCell = document.getElementById(`pct-${s.id}`);
+            const resCell = document.getElementById(`res-${s.id}`);
+            const st = calcStats(s.tca, effTcc, s.target);
+            if (pctCell) {
+                pctCell.innerHTML = (st.status === 'empty' ? '—' : st.pct.toFixed(1) + '%') +
+                    (missCls > 0 ? `<div class="text-[10px] text-amber-600 font-medium">(${missCls} missed)</div>` : '');
+                pctCell.className = `px-3 py-2.5 text-center font-bold ${
+                    st.status === 'danger' ? 'text-rose-600' :
+                    st.status === 'borderline' ? 'text-amber-600' :
+                    st.status === 'empty' ? 'text-slate-400' : 'text-emerald-700'
+                }`;
+            }
+            if (resCell) resCell.innerHTML = renderResultCell({ ...s, tcc: effTcc });
+        }
+
+        function updateType(id, newType) {
+            const s = subjects.find(x => x.id === id);
+            if (!s) return;
+            s.type = newType === 'practical' ? 'practical' : 'theory';
+            s.target = s.type === 'practical' ? 80 : 75;
+            saveSubjects();
+            renderAll();
+        }
+
+        function addSubjectRow() {
+            subjects.push({
+                id: 'sub_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                name: '', type: 'theory', target: 75, tcc: 0, tca: 0, simMiss: 0
+            });
+            saveSubjects();
+            renderAll();
+            showToast('New subject row added');
+        }
+
+        function removeSubject(id) {
+            subjects = subjects.filter(x => x.id !== id);
+            saveSubjects();
+            renderAll();
+            showToast('Subject removed');
+        }
+
+        function onBatchChange(val) {
+            selectedBatch = BATCH_TIMETABLES[val] ? val : 'A';
+            localStorage.setItem(STORAGE_KEY_BATCH, selectedBatch);
+            document.getElementById('planner-batch-badge').textContent = `Batch ${selectedBatch}`;
+            showToast(`Switched timetable to Batch ${selectedBatch}`);
+            if (document.getElementById('plan-start').value && document.getElementById('plan-end').value) {
+                runTripPlanner();
+            }
+        }
+
+        // --- Modals ---
+        function openClearModal() {
+            const m = document.getElementById('clear-modal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+        }
+        function closeClearModal() {
+            const m = document.getElementById('clear-modal');
+            m.classList.add('hidden'); m.classList.remove('flex');
+        }
+        function confirmClearAll() {
+            subjects = [];
+            saveSubjects();
+            document.getElementById('student-name').value = '';
+            document.getElementById('student-reg').value = '';
+            document.getElementById('student-batch').value = '';
+            saveProfile();
+            renderAll();
+            closeClearModal();
+            showToast('Cleared all data');
+        }
+        function loadSampleTemplate() {
+            subjects = JSON.parse(JSON.stringify(MBBS_SAMPLE));
+            saveSubjects();
+            renderAll();
+            showToast('Loaded MBBS Phase-I sample!');
+        }
+
+        // --- Date-Range Trip Planner ---
+        function mapSubjectKey(s) {
+            const n = (s.name || '').toLowerCase();
+            if (n.includes('anat')) return s.type === 'practical' ? 'anat_pr' : 'anat_th';
+            if (n.includes('bio')) return s.type === 'practical' ? 'bioc_pr' : 'bioc_th';
+            if (n.includes('phys')) return s.type === 'practical' ? 'phys_pr' : 'phys_th';
+            if (n.includes('comm')) return s.type === 'practical' ? 'comm_pr' : 'comm_th';
+            return null;
+        }
+
+        function runTripPlanner() {
+            const startStr = document.getElementById('plan-start').value;
+            const endStr = document.getElementById('plan-end').value;
+            const out = document.getElementById('planner-results');
+            if (!startStr || !endStr) return;
+
+            const start = new Date(startStr + 'T00:00:00');
+            const end = new Date(endStr + 'T00:00:00');
+            if (isNaN(start) || isNaN(end) || end < start) {
+                out.classList.remove('hidden');
+                out.innerHTML = `<p class="text-xs text-rose-600 font-medium">Please select a valid date range (End Date must be on or after Start Date).</p>`;
+                return;
+            }
+
+            const tt = BATCH_TIMETABLES[selectedBatch] || BATCH_TIMETABLES.A;
+            const dayKeys = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+            const missedHours = {};
+            let workingDays = 0;
+            let skippedHolidays = [];
+
+            const cur = new Date(start);
+            while (cur <= end) {
+                const iso = cur.toISOString().slice(0, 10);
+                const dow = cur.getDay();
+                const dom = cur.getDate();
+                const hol = HOLIDAYS_LIST.find(h => h.date === iso);
+
+                if (hol) skippedHolidays.push(`${iso}: ${hol.name}`);
+                else if (dow === 0) skippedHolidays.push(`${iso}: Sunday`);
+                else if (dow === 6 && dom >= 15 && dom <= 21) skippedHolidays.push(`${iso}: 3rd Saturday`);
+                else {
+                    workingDays++;
+                    Object.entries(tt[dayKeys[dow]] || {}).forEach(([k, hrs]) => {
+                        missedHours[k] = (missedHours[k] || 0) + hrs;
+                    });
+                }
+                cur.setDate(cur.getDate() + 1);
+            }
+
+            const cards = subjects.map(s => {
+                const key = mapSubjectKey(s);
+                const addHrs = key ? (missedHours[key] || 0) : 0;
+                const before = calcStats(s.tca, s.tcc, s.target);
+                const after = calcStats(s.tca, (Number(s.tcc) || 0) + addHrs, s.target);
+                const isDanger = after.status === 'danger';
+                const beforeTxt = before.status === 'empty' ? '—' : before.pct.toFixed(1) + '%';
+                const afterTxt = after.status === 'empty' ? '—' : after.pct.toFixed(1) + '%';
+                const clsTxt = s.type === 'practical' ? `${addHrs / 2} cls` : `${addHrs} cls`;
+                return `
+                <div class="p-2.5 rounded-xl border ${isDanger ? 'bg-rose-50/80 border-rose-200' : 'bg-slate-50 border-slate-200'} flex items-center justify-between gap-2 text-xs">
+                    <div class="min-w-0">
+                        <p class="font-semibold text-slate-800 truncate">${escapeHtml(s.name)}</p>
+                        <p class="text-[11px] text-slate-500">Miss <strong>${addHrs}h</strong> (${clsTxt})</p>
+                    </div>
+                    <div class="text-right whitespace-nowrap">
+                        <span class="text-slate-400">${beforeTxt}</span>
+                        <span class="mx-1 text-slate-300">→</span>
+                        <span class="font-bold ${isDanger ? 'text-rose-600' : 'text-emerald-700'}">${afterTxt}</span>
+                    </div>
+                </div>`;
+            }).join('');
+
+            out.classList.remove('hidden');
+            out.innerHTML = `
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <span class="bg-sky-50 text-sky-800 border border-sky-200 px-2.5 py-1 rounded-full font-semibold">
+                        ${workingDays} Working Day${workingDays === 1 ? '' : 's'} Counted
+                    </span>
+                    <span class="bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-full font-semibold">
+                        ${skippedHolidays.length} Holiday/Weekend Day${skippedHolidays.length === 1 ? '' : 's'} Skipped
+                    </span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">${cards}</div>
+            `;
+        }
+
+        // --- Gemini Vision: Screenshot Auto-Fill ---
+        function compressImageToBase64(file, maxWidth = 1280, quality = 0.85) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                const url = URL.createObjectURL(file);
+                img.onload = () => {
+                    try {
+                        let { width, height } = img;
+                        if (width > maxWidth) {
+                            height = Math.round((height * maxWidth) / width);
+                            width = maxWidth;
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+                        URL.revokeObjectURL(url);
+                        resolve({ base64: dataUrl.split(',')[1], mimeType: 'image/jpeg' });
+                    } catch (e) {
+                        URL.revokeObjectURL(url);
+                        reject(e);
+                    }
+                };
+                img.onerror = () => {
+                    URL.revokeObjectURL(url);
+                    reject(new Error('Could not decode image file'));
+                };
+                img.src = url;
+            });
+        }
+
+        async function handleScreenshotUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const btn = document.getElementById('screenshot-btn');
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i class="ph ph-spinner animate-spin"></i> Reading...`;
+
+            try {
+                // Compress large phone screenshots to JPEG for faster, reliable uploads
+                let base64Data, mimeType;
+                try {
+                    const compressed = await compressImageToBase64(file);
+                    base64Data = compressed.base64;
+                    mimeType = compressed.mimeType;
+                } catch (_) {
+                    base64Data = await new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onload = () => resolve(reader.result.split(',')[1]);
+                        reader.onerror = reject;
+                        reader.readAsDataURL(file);
+                    });
+                    mimeType = file.type || 'image/png';
+                }
+
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+                const payload = {
+                    contents: [{
+                        role: "user",
+                        parts: [
+                            { text: "Extract the attendance table from this screenshot. Return JSON array with objects containing name (string), type ('theory' or 'practical'), tcc (number of Total Classes Conducted), and tca (number of Total Classes Attended)." },
+                            { inlineData: { mimeType, data: base64Data } }
+                        ]
+                    }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "ARRAY",
+                            items: {
+                                type: "OBJECT",
+                                properties: {
+                                    name: { type: "STRING" },
+                                    type: { type: "STRING" },
+                                    tcc: { type: "NUMBER" },
+                                    tca: { type: "NUMBER" }
+                                },
+                                propertyOrdering: ["name", "type", "tcc", "tca"]
+                            }
+                        }
+                    }
+                };
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const errBody = await response.json().catch(() => ({}));
+                    const errMsg = errBody?.error?.message || `HTTP ${response.status}`;
+                    throw new Error(errMsg);
+                }
+
+                const result = await response.json();
+                let jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!jsonText) throw new Error('No attendance data found in image.');
+
+                // Strip markdown code fences if the model included them
+                jsonText = jsonText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+                const extracted = JSON.parse(jsonText);
+                if (!Array.isArray(extracted) || extracted.length === 0) {
+                    throw new Error('Could not find any subject rows.');
+                }
+
+                subjects = extracted.map((item, idx) => {
+                    const isPrac = (item.type || item.name || '').toLowerCase().includes('pract');
+                    return {
+                        id: 'img_' + Date.now() + '_' + idx,
+                        name: item.name || `Subject ${idx + 1}`,
+                        type: isPrac ? 'practical' : 'theory',
+                        target: isPrac ? 80 : 75,
+                        tcc: Math.max(0, Number(item.tcc) || 0),
+                        tca: Math.max(0, Number(item.tca) || 0),
+                        simMiss: 0
+                    };
+                });
+
+                saveSubjects();
+                renderAll();
+                showToast(`Auto-filled ${subjects.length} subjects from screenshot!`);
+            } catch (err) {
+                const msg = err?.message || 'Unknown error';
+                showToast(msg.length > 60 ? 'Vision error: check API/preview connection.' : `Vision error: ${msg}`);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+                event.target.value = '';
+            }
+        }
+
+        // --- Export / Share ---
+        function copySummary() {
+            const name = document.getElementById('student-name').value.trim() || 'Student';
+            const lines = subjects.map(s => {
+                const st = calcStats(s.tca, s.tcc, s.target);
+                const pct = st.status === 'empty' ? '—' : st.pct.toFixed(1) + '%';
+                const cls = s.type === 'practical' ? Math.floor(st.safeBunks / 2) : st.safeBunks;
+                return `${s.name} (${s.type}): ${s.tca}/${s.tcc} (${pct}) | Safe leave: ${st.safeBunks}h (${cls} cls)`;
+            });
+            const text = `Attendance Summary — ${name} (Batch ${selectedBatch})\n` + lines.join('\n');
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('Summary copied to clipboard!');
+        }
+
+        function downloadCSV() {
+            const header = ['Subject', 'Type', 'Target %', 'TCC (Conducted hrs)', 'TCA (Attended hrs)', 'Current %', 'Safe Leaves (hrs)'];
+            const rows = subjects.map(s => {
+                const st = calcStats(s.tca, s.tcc, s.target);
+                return [
+                    `"${String(s.name || '').replace(/"/g, '""')}"`,
+                    s.type, s.target, s.tcc, s.tca,
+                    st.status === 'empty' ? '' : st.pct.toFixed(2),
+                    st.safeBunks
+                ].join(',');
+            });
+            const blob = new Blob([[header.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `attendance_batch_${selectedBatch}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('CSV downloaded!');
+        }
+
+        // --- Gemini AI Advisor ---
+        function askGeminiQuick(q) {
+            document.getElementById('ai-prompt').value = q;
+            askGemini();
+        }
+
+        async function askGemini() {
+            const input = document.getElementById('ai-prompt');
+            const btn = document.getElementById('ai-btn');
+            const box = document.getElementById('ai-response-box');
+            const question = input.value.trim();
+            if (!question) { showToast('Please type a question first.'); return; }
+
+            btn.disabled = true;
+            btn.innerHTML = `<i class="ph ph-spinner animate-spin"></i> Thinking...`;
+            box.classList.remove('hidden');
+            box.textContent = 'Analyzing your attendance data...';
+
+            const summary = subjects.map(s => {
+                const st = calcStats(s.tca, s.tcc, s.target);
+                const cls = s.type === 'practical' ? Math.floor(st.safeBunks / 2) : st.safeBunks;
+                return `- ${s.name} (${s.type}, min ${s.target}%): TCC=${s.tcc}h, TCA=${s.tca}h, ${st.pct.toFixed(1)}%, safe leave=${st.safeBunks}h (${cls} cls)`;
+            }).join('\n');
+
+            const holidays = HOLIDAYS_LIST.map(h => `${h.date}: ${h.name}`).join(', ');
+            const systemPrompt = "You are a helpful medical college attendance advisor. Be concise, practical, and friendly. Remember: Theory = 1h/class (75% min), Practical = 2h/class (80% min). Sundays & 3rd Saturdays are holidays.";
+            const userPrompt = `Batch: ${selectedBatch}\nCurrent Attendance:\n${summary}\n\nUpcoming Holidays: ${holidays}\n\nStudent question: ${question}`;
+
+            try {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: userPrompt }] }],
+                        systemInstruction: { parts: [{ text: systemPrompt }] }
+                    })
+                });
+                const result = await response.json();
+                const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                box.textContent = text || 'Sorry, I could not generate a response right now. Please try again.';
+            } catch (err) {
+                box.textContent = 'Error connecting to Gemini AI. Please check your connection and try again.';
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="ph-fill ph-paper-plane-right"></i> Ask AI`;
+            }
+        }
+
+        // --- Init ---
+        loadState();
+        renderAll();
+    </script>
+</body>
+</html>
