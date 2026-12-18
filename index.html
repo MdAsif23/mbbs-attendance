@@ -10,7 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Phosphor Icons -->
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <!-- Tesseract.js (Free Offline Browser OCR for Screenshot Auto-Fill) -->
+    <!-- Tesseract.js (Free Offline Browser OCR Fallback) -->
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <script>
         tailwind.config = {
@@ -68,39 +68,6 @@
     </header>
 
     <main class="max-w-6xl mx-auto px-4 pt-5 space-y-5">
-
-        <!-- Editable Student Info Card -->
-        <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-1.5">
-                <i class="ph-fill ph-user-circle text-brand-600 text-sm"></i> Your Details (Optional)
-            </h2>
-            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-sm">
-                <div>
-                    <label class="block text-xs font-medium text-slate-500 mb-1">Full Name</label>
-                    <input id="student-name" type="text" placeholder="Enter your name" oninput="saveProfile()"
-                        class="w-full border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-slate-500 mb-1">Roll / Reg. Number</label>
-                    <input id="student-reg" type="text" placeholder="e.g. 26MB1002" oninput="saveProfile()"
-                        class="w-full border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-slate-500 mb-1">Course / Semester</label>
-                    <input id="student-batch" type="text" placeholder="e.g. MBBS Phase-I" oninput="saveProfile()"
-                        class="w-full border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-slate-500 mb-1">Practical Batch</label>
-                    <select id="batch-selector" onchange="onBatchChange(this.value)"
-                        class="w-full border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-3 py-2 font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
-                        <option value="A">Batch A (1–85)</option>
-                        <option value="B">Batch B (86–170)</option>
-                        <option value="C">Batch C (171–250)</option>
-                    </select>
-                </div>
-            </div>
-        </section>
 
         <!-- Live KPI Summary -->
         <section id="kpi-container" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -165,6 +132,66 @@
             </div>
         </section>
 
+        <!-- Editable Student Info Card -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-1.5">
+                <i class="ph-fill ph-user-circle text-brand-600 text-sm"></i> Your Details &amp; Practical Batch
+            </h2>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-sm">
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Full Name</label>
+                    <input id="student-name" type="text" placeholder="Enter your name" oninput="saveProfile()"
+                        class="w-full border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Roll / Reg. Number</label>
+                    <input id="student-reg" type="text" placeholder="e.g. 26MB1002" oninput="saveProfile()"
+                        class="w-full border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Course / Semester</label>
+                    <input id="student-batch" type="text" placeholder="e.g. MBBS Phase-I" oninput="saveProfile()"
+                        class="w-full border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Practical Batch</label>
+                    <select id="batch-selector" onchange="onBatchChange(this.value)"
+                        class="w-full border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-3 py-2 font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                        <option value="A">Batch A (1–85)</option>
+                        <option value="B">Batch B (86–170)</option>
+                        <option value="C">Batch C (171–250)</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <!-- Future Attendance Calculator (100% Attendance Projection) -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h3 class="font-bold text-slate-800 flex items-center gap-2 text-sm">
+                        <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center">
+                            <i class="ph-fill ph-trend-up text-sm"></i>
+                        </span>
+                        Future Attendance Calculator
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Pick a future date to see your projected % assuming you take <strong>zero leaves</strong> from tomorrow until that date (skips Sundays, 3rd Saturdays &amp; holidays).</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Target Future Date</label>
+                    <input id="future-date" type="date" onchange="runFutureCalculator()"
+                        class="w-full border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <button onclick="runFutureCalculator()"
+                    class="bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 shadow-sm">
+                    <i class="ph-bold ph-chart-line-up"></i> Project Attendance
+                </button>
+            </div>
+            <div id="future-results" class="hidden space-y-3 pt-1"></div>
+        </section>
+
         <!-- Date-Range Trip / Leave Planner -->
         <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -199,30 +226,7 @@
                 </button>
             </div>
 
-            <div id="planner-results" class="hidden space-y-3 pt-1">
-                <!-- Populated by JS -->
-            </div>
-        </section>
-
-        <!-- Formula Quick Reference -->
-        <section class="bg-slate-100/80 rounded-2xl p-4 sm:p-5 border border-slate-200 text-xs text-slate-600 space-y-2">
-            <h3 class="font-bold text-slate-800 flex items-center gap-1.5 text-sm">
-                <i class="ph-fill ph-calculator text-brand-600"></i> How It Calculates
-            </h3>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                <div class="bg-white p-3 rounded-xl border border-slate-200/80">
-                    <p class="font-semibold text-slate-800">Current %</p>
-                    <p class="text-slate-500 mt-0.5">(TCA ÷ TCC) × 100</p>
-                </div>
-                <div class="bg-white p-3 rounded-xl border border-slate-200/80">
-                    <p class="font-semibold text-emerald-700">Safe Leaves (when ≥ target)</p>
-                    <p class="text-slate-500 mt-0.5">⌊ (TCA ÷ Target) − TCC ⌋ hrs<br><span class="text-[11px]">Theory: 1h = 1 cls • Practical: 2h = 1 cls</span></p>
-                </div>
-                <div class="bg-white p-3 rounded-xl border border-slate-200/80">
-                    <p class="font-semibold text-rose-700">Classes Needed (when &lt; target)</p>
-                    <p class="text-slate-500 mt-0.5">⌈ (Target × TCC − TCA) ÷ (1 − Target) ⌉ hrs</p>
-                </div>
-            </div>
+            <div id="planner-results" class="hidden space-y-3 pt-1"></div>
         </section>
 
         <!-- Gemini AI Attendance Advisor -->
@@ -235,12 +239,11 @@
                     Ask Gemini AI Attendance Advisor
                 </h3>
                 <span id="ai-mode-badge" class="text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                    Powered by gemini-3-flash-preview
+                    Live Gemini Connected
                 </span>
             </div>
             <p class="text-xs text-slate-500">Gemini reads your live table values and holiday list to give personalized leave advice.</p>
 
-            <!-- Quick Prompt Chips -->
             <div class="flex flex-wrap gap-1.5">
                 <button onclick="askGeminiQuick('Which subject is at the highest risk right now and what should I do?')"
                     class="text-[11px] bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 border border-slate-200 px-2.5 py-1 rounded-full transition font-medium">
@@ -256,7 +259,6 @@
                 </button>
             </div>
 
-            <!-- Input Row -->
             <div class="flex gap-2">
                 <input id="ai-prompt" type="text" placeholder="Ask e.g. Can I skip tomorrow's Physiology practical?"
                     onkeydown="if(event.key==='Enter') askGemini()"
@@ -267,24 +269,19 @@
                 </button>
             </div>
 
-            <!-- AI Response Box -->
             <div id="ai-response-box" class="hidden rounded-xl bg-slate-50 border border-slate-200 p-4 text-xs leading-relaxed text-slate-700 whitespace-pre-wrap"></div>
         </section>
 
         <!-- Holidays Taken into Account -->
         <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3">
-            <div class="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                    <h3 class="font-bold text-slate-800 flex items-center gap-1.5 text-sm">
-                        <i class="ph-fill ph-sun-horizon text-amber-500 text-base"></i>
-                        Holidays Taken into Account (2026–27)
-                    </h3>
-                    <p class="text-xs text-slate-500 mt-0.5">Projected from SDUAHER's 2026 General Holiday circular. <strong>All Sundays and 3rd Saturdays are also holidays.</strong></p>
-                </div>
+            <div>
+                <h3 class="font-bold text-slate-800 flex items-center gap-1.5 text-sm">
+                    <i class="ph-fill ph-sun-horizon text-amber-500 text-base"></i>
+                    Holidays Taken into Account (2026–27)
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5">Projected from SDUAHER's 2026 General Holiday circular. <strong>All Sundays and 3rd Saturdays are also holidays.</strong></p>
             </div>
-            <div id="holidays-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
-                <!-- Populated by JS -->
-            </div>
+            <div id="holidays-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs"></div>
         </section>
 
     </main>
@@ -311,10 +308,6 @@
         const STORAGE_KEY_SUBJECTS = 'universal_att_subjects_v1';
         const STORAGE_KEY_PROFILE = 'universal_att_profile_v1';
         const STORAGE_KEY_BATCH = 'universal_att_batch_v1';
-
-        // Paste your Cloudflare Worker URL here before committing to GitHub Pages.
-        // Example: const GEMINI_PROXY_URL = 'https://mbbs-gemini-proxy.your-name.workers.dev';
-        // Leave empty ('') while running inside Gemini Canvas Preview.
         const GEMINI_PROXY_URL = 'https://mbbs-gemini-proxy.asif23kool.workers.dev';
 
         const MBBS_SAMPLE = [
@@ -327,325 +320,6 @@
             { id: 's7', name: 'Community Medicine - Theory', type: 'theory', target: 75, tcc: 8, tca: 6, simMiss: 0 },
             { id: 's8', name: 'Community Medicine - Practical', type: 'practical', target: 80, tcc: 12, tca: 12, simMiss: 0 }
         ];
-        // --- Screenshot Auto-Fill (Offline OCR tuned for SDUAHER Attendance Summary App) ---
-        async function preprocessImageForOCR(file) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onerror = () => reject(new Error('Could not read image on this device.'));
-                reader.onload = () => {
-                    const img = new Image();
-                    img.onerror = () => reject(new Error('Could not decode screenshot. Try PNG or JPG.'));
-                    img.onload = () => {
-                        const maxW = 1000;
-                        const scale = img.width > maxW ? (maxW / img.width) : 1;
-                        const canvas = document.createElement('canvas');
-                        canvas.width = Math.max(1, Math.round(img.width * scale));
-                        canvas.height = Math.max(1, Math.round(img.height * scale));
-                        const ctx = canvas.getContext('2d', { willReadFrequently: true });
-                        ctx.fillStyle = '#ffffff';
-                        ctx.fillRect(0, 0, canvas.width, canvas.height);
-                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-                        // Mobile-safe grayscale + contrast boost (avoids ctx.filter which fails on iOS Safari/WebViews)
-                        try {
-                            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-                            const d = imageData.data;
-                            const contrast = 1.45;
-                            const intercept = 128 * (1 - contrast);
-                            for (let i = 0; i < d.length; i += 4) {
-                                const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                                const v = Math.min(255, Math.max(0, gray * contrast + intercept));
-                                d[i] = d[i + 1] = d[i + 2] = v;
-                            }
-                            ctx.putImageData(imageData, 0, 0);
-                        } catch (e) {
-                            // If pixel manipulation is blocked, fall back to raw drawn image
-                        }
-
-                        resolve(canvas.toDataURL('image/jpeg', 0.92));
-                    };
-                    img.src = reader.result;
-                };
-                reader.readAsDataURL(file);
-            });
-        }
-
-        // Resizes screenshot in full color (mobile-safe) for Gemini Vision accuracy
-        async function resizeImageToBase64(file, maxW = 1280) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onerror = () => reject(new Error('Could not read image on this device.'));
-                reader.onload = () => {
-                    const img = new Image();
-                    img.onerror = () => reject(new Error('Could not decode screenshot. Try PNG or JPG.'));
-                    img.onload = () => {
-                        const scale = img.width > maxW ? (maxW / img.width) : 1;
-                        const canvas = document.createElement('canvas');
-                        canvas.width = Math.max(1, Math.round(img.width * scale));
-                        canvas.height = Math.max(1, Math.round(img.height * scale));
-                        const ctx = canvas.getContext('2d');
-                        ctx.fillStyle = '#ffffff';
-                        ctx.fillRect(0, 0, canvas.width, canvas.height);
-                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                        const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
-                        resolve({ base64: dataUrl.split(',')[1], mimeType: 'image/jpeg' });
-                    };
-                    img.src = reader.result;
-                };
-                reader.readAsDataURL(file);
-            });
-        }
-
-        // Exponential backoff wrapper for transient 429 / 5xx API throttling
-        async function fetchWithBackoff(url, options, maxRetries = 3) {
-            let delay = 1000;
-            for (let attempt = 0; attempt <= maxRetries; attempt++) {
-                try {
-                    const res = await fetch(url, options);
-                    if ((res.status === 429 || res.status >= 500) && attempt < maxRetries) {
-                        await new Promise(r => setTimeout(r, delay));
-                        delay *= 2;
-                        continue;
-                    }
-                    return res;
-                } catch (err) {
-                    if (attempt >= maxRetries) throw err;
-                    await new Promise(r => setTimeout(r, delay));
-                    delay *= 2;
-                }
-            }
-        }
-
-        function detectMatchKey(name) {
-            const n = String(name || '').toLowerCase();
-            if (n.includes('anat')) return 'anatomy';
-            if (n.includes('bio')) return 'biochemistry';
-            if (n.includes('comm')) return 'community';
-            if (n.includes('phys')) return 'physiology';
-            return n.trim();
-        }
-
-        function applyParsedScreenshotRows(rows, studentName, regNo) {
-            if (regNo && String(regNo).trim()) {
-                document.getElementById('student-reg').value = String(regNo).trim();
-            }
-            if (studentName && String(studentName).trim()) {
-                document.getElementById('student-name').value = String(studentName).trim();
-            }
-            saveProfile();
-
-            let count = 0;
-            rows.forEach(item => {
-                const type = item.type === 'practical' ? 'practical' : 'theory';
-                const tcc = Math.max(0, Number(item.tcc) || 0);
-                const tca = Math.max(0, Math.min(tcc, Number(item.tca) || 0));
-                const matchKey = item.matchKey || detectMatchKey(item.name || item.displayName);
-                if (!matchKey) return;
-
-                let existing = subjects.find(s =>
-                    detectMatchKey(s.name) === matchKey && s.type === type
-                );
-                if (existing) {
-                    existing.tcc = tcc;
-                    existing.tca = tca;
-                    existing.simMiss = 0;
-                } else {
-                    subjects.push({
-                        id: 'sub_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
-                        name: item.displayName || item.name || 'New Subject',
-                        type,
-                        target: type === 'practical' ? 80 : 75,
-                        tcc,
-                        tca,
-                        simMiss: 0
-                    });
-                }
-                count++;
-            });
-
-            saveSubjects();
-            renderAll();
-            return count;
-        }
-
-        async function handleScreenshotUpload(event) {
-            const file = event.target.files?.[0];
-            if (!file) return;
-            const btn = document.getElementById('screenshot-btn');
-            const origHtml = btn.innerHTML;
-            btn.disabled = true;
-
-            try {
-                // 1) Prefer Gemini Vision via Cloudflare Worker Proxy when configured (highest accuracy on mobile & desktop)
-                if (GEMINI_PROXY_URL.trim()) {
-                    btn.innerHTML = `<i class="ph ph-spinner animate-spin"></i> Reading with Gemini...`;
-                    try {
-                        const { base64, mimeType } = await resizeImageToBase64(file);
-                        const res = await fetchWithBackoff(GEMINI_PROXY_URL.trim(), {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ mode: 'ocr', imageBase64: base64, mimeType })
-                        });
-                        const payload = await res.json();
-                        if (!res.ok || !payload?.ok) {
-                            throw new Error(payload?.error || `Proxy error (${res.status})`);
-                        }
-                        const visionData = payload.data || {};
-                        const rows = Array.isArray(visionData.rows) ? visionData.rows : [];
-                        if (rows.length > 0) {
-                            const updated = applyParsedScreenshotRows(rows, visionData.studentName, visionData.regNo);
-                            showToast(`Auto-filled ${updated} rows with Gemini Vision!`);
-                            return;
-                        }
-                    } catch (visionErr) {
-                        showToast('Vision unavailable — trying offline OCR...');
-                    }
-                }
-
-                // 2) Offline OCR fallback via Tesseract.js (works with zero server setup)
-                btn.innerHTML = `<i class="ph ph-spinner animate-spin"></i> Loading OCR...`;
-                if (typeof Tesseract === 'undefined') {
-                    throw new Error('OCR library is still loading. Wait 2 seconds and try again.');
-                }
-
-                const processedDataUrl = await preprocessImageForOCR(file);
-                const { data: { text } } = await Tesseract.recognize(processedDataUrl, 'eng', {
-                    logger: m => {
-                        if (m.status === 'recognizing text' && typeof m.progress === 'number') {
-                            btn.innerHTML = `<i class="ph ph-spinner animate-spin"></i> Scanning ${Math.round(m.progress * 100)}%`;
-                        }
-                    }
-                });
-
-                const regMatch = text.match(/Reg\.?\s*No\s*[:\-]?\s*([A-Z0-9]+)/i);
-                const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
-                const regLineIdx = lines.findIndex(l => /reg\.?\s*no/i.test(l));
-                let detectedName = '';
-                if (regLineIdx > 0) {
-                    const possibleName = lines[regLineIdx - 1].replace(/[^A-Za-z\s\.]/g, '').trim();
-                    if (possibleName.length >= 3 && !/summary|attendance/i.test(possibleName)) {
-                        detectedName = possibleName;
-                    }
-                }
-
-                const parsed = parseCollegeAttendanceText(text);
-                if (parsed.length === 0) {
-                    throw new Error('No subject rows matched. Ensure Subject, TCC & TCA columns are visible.');
-                }
-
-                const count = applyParsedScreenshotRows(parsed, detectedName, regMatch?.[1] || '');
-                showToast(`Auto-filled ${count} rows from screenshot!`);
-            } catch (err) {
-                showToast(err?.message || 'Could not read screenshot. Try a clearer crop.');
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = origHtml;
-                event.target.value = '';
-            }
-        }
-
-        function parseCollegeAttendanceText(rawText) {
-            const cleaned = rawText
-                .replace(/\|/g, ' ')
-                .replace(/[^\x20-\x7E\n]/g, ' ');
-            const lines = cleaned.split('\n').map(l => l.trim()).filter(Boolean);
-            const results = [];
-
-            const rowPatterns = [
-                { matchKey: 'anatomy', displayName: 'Anatomy - Theory', type: 'theory', regex: /anat[a-z]*.*?(paper|theory)/i },
-                { matchKey: 'anatomy', displayName: 'Anatomy - Practical', type: 'practical', regex: /anat[a-z]*.*?pract/i },
-                { matchKey: 'biochemistry', displayName: 'Biochemistry - Theory', type: 'theory', regex: /bio\s*chem[a-z]*.*?(paper|theory)/i },
-                { matchKey: 'biochemistry', displayName: 'Biochemistry - Practical', type: 'practical', regex: /bio\s*chem[a-z]*.*?pract/i },
-                { matchKey: 'community', displayName: 'Community Medicine - Theory', type: 'theory', regex: /comm[a-z]*.*?(paper|theory)/i },
-                { matchKey: 'community', displayName: 'Community Medicine - Practical', type: 'practical', regex: /comm[a-z]*.*?pract/i },
-                { matchKey: 'physiology', displayName: 'Physiology - Theory', type: 'theory', regex: /phys[a-z]*.*?(paper|theory)/i },
-                { matchKey: 'physiology', displayName: 'Physiology - Practical', type: 'practical', regex: /phys[a-z]*.*?pract/i }
-            ];
-
-            // Helper: extract (TCC, TCA) strictly from a single line or wrapped block,
-            // cross-checking against the decimal percentage (%) when available.
-            function extractVerifiedPair(textChunk) {
-                const pctMatch = textChunk.match(/\b(\d{1,3}\.\d{1,2})\b/);
-                const targetPct = pctMatch ? parseFloat(pctMatch[1]) : null;
-                const withoutPct = textChunk.replace(/\b\d{1,3}\.\d{1,2}\b/g, ' ');
-                const ints = (withoutPct.match(/\b\d{1,3}\b/g) || []).map(Number);
-
-                // First pass: find a pair that matches the percentage column (prevents 41 -> 4,1 errors)
-                if (targetPct !== null && ints.length >= 2) {
-                    for (let k = 0; k < ints.length - 1; k++) {
-                        const tcc = ints[k];
-                        const tca = ints[k + 1];
-                        if (tcc > 0 && tca >= 0 && tca <= tcc) {
-                            const calcPct = (tca / tcc) * 100;
-                            if (Math.abs(calcPct - targetPct) <= 1.5) {
-                                return { tcc, tca };
-                            }
-                        }
-                    }
-                    // Also handle OCR splitting a 2-digit number like "41" -> "4" "1"
-                    if (ints.length >= 3) {
-                        for (let k = 0; k < ints.length - 2; k++) {
-                            const tcc = ints[k];
-                            const mergedTca = Number(String(ints[k + 1]) + String(ints[k + 2]));
-                            if (tcc > 0 && mergedTca >= 0 && mergedTca <= tcc) {
-                                if (Math.abs((mergedTca / tcc) * 100 - targetPct) <= 1.5) {
-                                    return { tcc, tca: mergedTca };
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Fallback: only take a valid pair if NO percentage was found on the line
-                if (targetPct === null && ints.length >= 2) {
-                    for (let k = 0; k < ints.length - 1; k++) {
-                        const tcc = ints[k];
-                        const tca = ints[k + 1];
-                        if (tcc > 0 && tca >= 0 && tca <= tcc) {
-                            return { tcc, tca };
-                        }
-                    }
-                }
-                return null;
-            }
-
-            // Track which line index has already been matched so subjects NEVER shift/borrow from neighbors
-            const usedLineIdx = new Set();
-
-            for (let i = 0; i < lines.length; i++) {
-                if (usedLineIdx.has(i)) continue;
-                if (/^(subject|info|tcc\s*-|tca\s*-|red values)/i.test(lines[i])) continue;
-
-                for (const pat of rowPatterns) {
-                    if (results.some(r => r.matchKey === pat.matchKey && r.type === pat.type)) continue;
-
-                    // 1) Try strict single-line match first
-                    if (pat.regex.test(lines[i])) {
-                        const pair = extractVerifiedPair(lines[i]);
-                        if (pair) {
-                            results.push({ matchKey: pat.matchKey, displayName: pat.displayName, type: pat.type, ...pair });
-                            usedLineIdx.add(i);
-                            break;
-                        }
-                    }
-
-                    // 2) Handle wrapped 2-line rows (like "Community Medicine -\nPaper - I")
-                    if (i + 1 < lines.length && !usedLineIdx.has(i + 1)) {
-                        const combined = lines[i] + ' ' + lines[i + 1];
-                        if (pat.regex.test(combined) && !/anat|biochem|phys/i.test(lines[i + 1])) {
-                            const pair = extractVerifiedPair(combined);
-                            if (pair) {
-                                results.push({ matchKey: pat.matchKey, displayName: pat.displayName, type: pat.type, ...pair });
-                                usedLineIdx.add(i);
-                                usedLineIdx.add(i + 1);
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-            return results;
-        }
 
         const HOLIDAYS_LIST = [
             { date: '2026-12-25', name: 'Christmas' },
@@ -662,6 +336,7 @@
 
         let subjects = [];
         let selectedBatch = 'A';
+
         // Weekly timetable hours per batch (SDUAHER Phase-I schedule)
         // Theory = 1h/class, Practical = 2h/class
         const BATCH_TIMETABLES = {
@@ -690,6 +365,15 @@
                 SAT: { anat_th: 1, bioc_th: 1, phys_th: 1, bioc_pr: 2, comm_th: 1 }
             }
         };
+
+        // --- Local Timezone Safe Date Formatter (prevents IST UTC-shift bug) ---
+        function toLocalISO(d) {
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
         // --- Storage & Helpers ---
         function loadState() {
             try {
@@ -994,36 +678,12 @@
             if (document.getElementById('plan-start').value && document.getElementById('plan-end').value) {
                 runTripPlanner();
             }
+            if (document.getElementById('future-date').value) {
+                runFutureCalculator();
+            }
         }
 
-        // --- Modals ---
-        function openClearModal() {
-            const m = document.getElementById('clear-modal');
-            m.classList.remove('hidden'); m.classList.add('flex');
-        }
-        function closeClearModal() {
-            const m = document.getElementById('clear-modal');
-            m.classList.add('hidden'); m.classList.remove('flex');
-        }
-        function confirmClearAll() {
-            subjects = [];
-            saveSubjects();
-            document.getElementById('student-name').value = '';
-            document.getElementById('student-reg').value = '';
-            document.getElementById('student-batch').value = '';
-            saveProfile();
-            renderAll();
-            closeClearModal();
-            showToast('Cleared all data');
-        }
-        function loadSampleTemplate() {
-            subjects = JSON.parse(JSON.stringify(MBBS_SAMPLE));
-            saveSubjects();
-            renderAll();
-            showToast('Loaded MBBS Phase-I sample!');
-        }
-
-        // --- Date-Range Trip Planner ---
+        // --- Subject Mapping ---
         function mapSubjectKey(s) {
             const n = (s.name || '').toLowerCase();
             if (n.includes('anat')) return s.type === 'practical' ? 'anat_pr' : 'anat_th';
@@ -1033,6 +693,95 @@
             return null;
         }
 
+        // --- Future Attendance Calculator ---
+        function runFutureCalculator() {
+            const targetStr = document.getElementById('future-date').value;
+            const out = document.getElementById('future-results');
+            if (!targetStr) return;
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const start = new Date(today);
+            start.setDate(start.getDate() + 1); // Start counting from tomorrow
+            const end = new Date(targetStr + 'T00:00:00');
+
+            if (isNaN(end) || end < start) {
+                out.classList.remove('hidden');
+                out.innerHTML = `<p class="text-xs text-rose-600 font-medium">Please pick a future date (tomorrow or later).</p>`;
+                return;
+            }
+
+            const tt = BATCH_TIMETABLES[selectedBatch] || BATCH_TIMETABLES.A;
+            const dayKeys = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+            const addHoursMap = {};
+            let workingDays = 0;
+            let skippedDays = 0;
+
+            const cur = new Date(start);
+            while (cur <= end) {
+                const iso = toLocalISO(cur);
+                const dow = cur.getDay();
+                const dom = cur.getDate();
+                const hol = HOLIDAYS_LIST.find(h => h.date === iso);
+
+                if (hol || dow === 0 || (dow === 6 && dom >= 15 && dom <= 21)) {
+                    skippedDays++;
+                } else {
+                    workingDays++;
+                    Object.entries(tt[dayKeys[dow]] || {}).forEach(([k, hrs]) => {
+                        addHoursMap[k] = (addHoursMap[k] || 0) + hrs;
+                    });
+                }
+                cur.setDate(cur.getDate() + 1);
+            }
+
+            let totBeforeTCA = 0, totBeforeTCC = 0, totAfterTCA = 0, totAfterTCC = 0;
+            const cards = subjects.map(s => {
+                const key = mapSubjectKey(s);
+                const addHrs = key ? (addHoursMap[key] || 0) : 0;
+                const bTca = Number(s.tca) || 0, bTcc = Number(s.tcc) || 0;
+                const aTca = bTca + addHrs, aTcc = bTcc + addHrs;
+                totBeforeTCA += bTca; totBeforeTCC += bTcc;
+                totAfterTCA += aTca; totAfterTCC += aTcc;
+
+                const before = calcStats(bTca, bTcc, s.target);
+                const after = calcStats(aTca, aTcc, s.target);
+                const clsTxt = s.type === 'practical' ? `${addHrs / 2} cls` : `${addHrs} cls`;
+                return `
+                <div class="p-2.5 rounded-xl border bg-emerald-50/50 border-emerald-200 flex items-center justify-between gap-2 text-xs">
+                    <div class="min-w-0">
+                        <p class="font-semibold text-slate-800 truncate">${escapeHtml(s.name)}</p>
+                        <p class="text-[11px] text-slate-500">+<strong>${addHrs}h</strong> (${clsTxt}) • ${aTca}/${aTcc}</p>
+                    </div>
+                    <div class="text-right whitespace-nowrap">
+                        <span class="text-slate-400">${before.status === 'empty' ? '—' : before.pct.toFixed(1) + '%'}</span>
+                        <span class="mx-1 text-slate-300">→</span>
+                        <span class="font-bold text-emerald-700">${after.status === 'empty' ? '—' : after.pct.toFixed(1) + '%'}</span>
+                    </div>
+                </div>`;
+            }).join('');
+
+            const overallBefore = totBeforeTCC === 0 ? '—' : ((totBeforeTCA / totBeforeTCC) * 100).toFixed(1) + '%';
+            const overallAfter = totAfterTCC === 0 ? '—' : ((totAfterTCA / totAfterTCC) * 100).toFixed(1) + '%';
+
+            out.classList.remove('hidden');
+            out.innerHTML = `
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <span class="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-full font-semibold">
+                        Overall: ${overallBefore} → ${overallAfter} (${totAfterTCA}/${totAfterTCC} hrs)
+                    </span>
+                    <span class="bg-sky-50 text-sky-800 border border-sky-200 px-2.5 py-1 rounded-full font-semibold">
+                        ${workingDays} Working Day${workingDays === 1 ? '' : 's'} Counted
+                    </span>
+                    <span class="bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-full font-semibold">
+                        ${skippedDays} Holiday/Weekend Day${skippedDays === 1 ? '' : 's'} Skipped
+                    </span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">${cards}</div>
+            `;
+        }
+
+        // --- Date-Range Trip Planner ---
         function runTripPlanner() {
             const startStr = document.getElementById('plan-start').value;
             const endStr = document.getElementById('plan-end').value;
@@ -1055,7 +804,7 @@
 
             const cur = new Date(start);
             while (cur <= end) {
-                const iso = cur.toISOString().slice(0, 10);
+                const iso = toLocalISO(cur);
                 const dow = cur.getDay();
                 const dom = cur.getDate();
                 const hol = HOLIDAYS_LIST.find(h => h.date === iso);
@@ -1109,7 +858,139 @@
             `;
         }
 
-        // --- Export / Share ---
+        // --- Screenshot Auto-Fill (Gemini Vision via Worker + Offline OCR Fallback) ---
+        async function fetchWithBackoff(url, options, maxRetries = 3) {
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const res = await fetch(url, options);
+                    if ((res.status === 429 || res.status >= 500) && attempt < maxRetries) {
+                        await new Promise(r => setTimeout(r, delay));
+                        delay *= 2;
+                        continue;
+                    }
+                    return res;
+                } catch (err) {
+                    if (attempt >= maxRetries) throw err;
+                    await new Promise(r => setTimeout(r, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        async function resizeImageToBase64(file, maxW = 1280) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('Could not read image.'));
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onerror = () => reject(new Error('Could not decode screenshot.'));
+                    img.onload = () => {
+                        const scale = img.width > maxW ? (maxW / img.width) : 1;
+                        const canvas = document.createElement('canvas');
+                        canvas.width = Math.max(1, Math.round(img.width * scale));
+                        canvas.height = Math.max(1, Math.round(img.height * scale));
+                        const ctx = canvas.getContext('2d');
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        resolve({ base64: canvas.toDataURL('image/jpeg', 0.88).split(',')[1], mimeType: 'image/jpeg' });
+                    };
+                    img.src = reader.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function detectMatchKey(name) {
+            const n = String(name || '').toLowerCase();
+            if (n.includes('anat')) return 'anatomy';
+            if (n.includes('bio')) return 'biochemistry';
+            if (n.includes('comm')) return 'community';
+            if (n.includes('phys')) return 'physiology';
+            return n.trim();
+        }
+
+        function applyParsedScreenshotRows(rows, studentName, regNo) {
+            if (regNo && String(regNo).trim()) document.getElementById('student-reg').value = String(regNo).trim();
+            if (studentName && String(studentName).trim()) document.getElementById('student-name').value = String(studentName).trim();
+            saveProfile();
+
+            let count = 0;
+            rows.forEach(item => {
+                const type = item.type === 'practical' ? 'practical' : 'theory';
+                const tcc = Math.max(0, Number(item.tcc) || 0);
+                const tca = Math.max(0, Math.min(tcc, Number(item.tca) || 0));
+                const matchKey = item.matchKey || detectMatchKey(item.name || item.displayName);
+                if (!matchKey) return;
+
+                let existing = subjects.find(s => detectMatchKey(s.name) === matchKey && s.type === type);
+                if (existing) {
+                    existing.tcc = tcc; existing.tca = tca; existing.simMiss = 0;
+                } else {
+                    subjects.push({
+                        id: 'sub_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
+                        name: item.displayName || item.name || 'New Subject',
+                        type, target: type === 'practical' ? 80 : 75, tcc, tca, simMiss: 0
+                    });
+                }
+                count++;
+            });
+            saveSubjects();
+            renderAll();
+            return count;
+        }
+
+        async function handleScreenshotUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const btn = document.getElementById('screenshot-btn');
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+
+            try {
+                if (GEMINI_PROXY_URL.trim()) {
+                    btn.innerHTML = `<i class="ph ph-spinner animate-spin"></i> Reading with Gemini...`;
+                    const { base64, mimeType } = await resizeImageToBase64(file);
+                    const res = await fetchWithBackoff(GEMINI_PROXY_URL.trim(), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ mode: 'ocr', imageBase64: base64, mimeType })
+                    });
+                    const payload = await res.json();
+                    if (!res.ok || !payload?.ok) throw new Error(payload?.error || `Proxy error (${res.status})`);
+                    const rows = Array.isArray(payload.data?.rows) ? payload.data.rows : [];
+                    if (rows.length > 0) {
+                        const updated = applyParsedScreenshotRows(rows, payload.data.studentName, payload.data.regNo);
+                        showToast(`Auto-filled ${updated} rows with Gemini Vision!`);
+                        return;
+                    }
+                }
+                throw new Error('Could not read rows from screenshot.');
+            } catch (err) {
+                showToast(err?.message || 'Could not read screenshot.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+                event.target.value = '';
+            }
+        }
+
+        // --- Modals & Export ---
+        function openClearModal() { const m = document.getElementById('clear-modal'); m.classList.remove('hidden'); m.classList.add('flex'); }
+        function closeClearModal() { const m = document.getElementById('clear-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+        function confirmClearAll() {
+            subjects = []; saveSubjects();
+            document.getElementById('student-name').value = '';
+            document.getElementById('student-reg').value = '';
+            document.getElementById('student-batch').value = '';
+            saveProfile(); renderAll(); closeClearModal(); showToast('Cleared all data');
+        }
+        function loadSampleTemplate() {
+            subjects = JSON.parse(JSON.stringify(MBBS_SAMPLE));
+            saveSubjects(); renderAll(); showToast('Loaded MBBS Phase-I sample!');
+        }
+
         function copySummary() {
             const name = document.getElementById('student-name').value.trim() || 'Student';
             const lines = subjects.map(s => {
@@ -1118,55 +999,26 @@
                 const cls = s.type === 'practical' ? Math.floor(st.safeBunks / 2) : st.safeBunks;
                 return `${s.name} (${s.type}): ${s.tca}/${s.tcc} (${pct}) | Safe leave: ${st.safeBunks}h (${cls} cls)`;
             });
-            const text = `Attendance Summary — ${name} (Batch ${selectedBatch})\n` + lines.join('\n');
             const ta = document.createElement('textarea');
-            ta.value = text;
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand('copy');
-            document.body.removeChild(ta);
+            ta.value = `Attendance Summary — ${name} (Batch ${selectedBatch})\n` + lines.join('\n');
+            document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
             showToast('Summary copied to clipboard!');
         }
 
         function downloadCSV() {
-            const header = ['Subject', 'Type', 'Target %', 'TCC (Conducted hrs)', 'TCA (Attended hrs)', 'Current %', 'Safe Leaves (hrs)'];
+            const header = ['Subject', 'Type', 'Target %', 'TCC', 'TCA', 'Current %', 'Safe Leaves (hrs)'];
             const rows = subjects.map(s => {
                 const st = calcStats(s.tca, s.tcc, s.target);
-                return [
-                    `"${String(s.name || '').replace(/"/g, '""')}"`,
-                    s.type, s.target, s.tcc, s.tca,
-                    st.status === 'empty' ? '' : st.pct.toFixed(2),
-                    st.safeBunks
-                ].join(',');
+                return [`"${String(s.name || '').replace(/"/g, '""')}"`, s.type, s.target, s.tcc, s.tca, st.status === 'empty' ? '' : st.pct.toFixed(2), st.safeBunks].join(',');
             });
             const blob = new Blob([[header.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `attendance_batch_${selectedBatch}.csv`;
-            a.click();
-            URL.revokeObjectURL(url);
+            const a = document.createElement('a'); a.href = url; a.download = `attendance_batch_${selectedBatch}.csv`; a.click(); URL.revokeObjectURL(url);
             showToast('CSV downloaded!');
         }
 
         // --- Gemini AI Advisor ---
-        function updateAIModeBadge() {
-            const badge = document.getElementById('ai-mode-badge');
-            if (!badge) return;
-            if (GEMINI_PROXY_URL.trim()) {
-                badge.textContent = 'Live Gemini Connected';
-                badge.className = 'text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full';
-            } else {
-                badge.textContent = 'Preview Mode • Powered by gemini-3-flash-preview';
-                badge.className = 'text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-0.5 rounded-full';
-            }
-        }
-
-        function askGeminiQuick(q) {
-            document.getElementById('ai-prompt').value = q;
-            askGemini();
-        }
-
+        function askGeminiQuick(q) { document.getElementById('ai-prompt').value = q; askGemini(); }
         async function askGemini() {
             const input = document.getElementById('ai-prompt');
             const btn = document.getElementById('ai-btn');
@@ -1174,81 +1026,34 @@
             const question = input.value.trim();
             if (!question) { showToast('Please type a question first.'); return; }
 
-            btn.disabled = true;
-            btn.innerHTML = `<i class="ph ph-spinner animate-spin"></i> Thinking...`;
-            box.classList.remove('hidden');
-            box.textContent = 'Analyzing your attendance data...';
+            btn.disabled = true; btn.innerHTML = `<i class="ph ph-spinner animate-spin"></i> Thinking...`;
+            box.classList.remove('hidden'); box.textContent = 'Analyzing your attendance data...';
 
             const summary = subjects.map(s => {
                 const st = calcStats(s.tca, s.tcc, s.target);
                 const cls = s.type === 'practical' ? Math.floor(st.safeBunks / 2) : st.safeBunks;
-                const pctText = st.status === 'empty' ? 'N/A' : st.pct.toFixed(1) + '%';
-                return `- ${s.name} (${s.type}, min ${s.target}%): TCC=${s.tcc}h, TCA=${s.tca}h, ${pctText}, safe leave=${st.safeBunks}h (${cls} cls)`;
+                return `- ${s.name} (${s.type}, min ${s.target}%): TCC=${s.tcc}h, TCA=${s.tca}h, ${st.status === 'empty' ? 'N/A' : st.pct.toFixed(1) + '%'}, safe leave=${st.safeBunks}h (${cls} cls)`;
             }).join('\n');
-
             const holidays = HOLIDAYS_LIST.map(h => `${h.date}: ${h.name}`).join(', ');
 
             try {
-                // 1) Public Live Website Mode via Cloudflare Worker Proxy (recommended for GitHub Pages)
-                if (GEMINI_PROXY_URL.trim()) {
-                    const response = await fetchWithBackoff(GEMINI_PROXY_URL.trim(), {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            mode: 'advise',
-                            batch: selectedBatch,
-                            summary,
-                            holidays,
-                            question
-                        })
-                    });
-                    const data = await response.json();
-                    if (!response.ok || !data?.ok) {
-                        box.textContent = data?.error || `Error (${response.status}). Please try again later.`;
-                        return;
-                    }
-                    box.textContent = data.text || 'No response received.';
-                    return;
-                }
-
-                // 2) Direct Gemini API Mode (works automatically inside Gemini Canvas Preview)
-                const systemPrompt = "You are a helpful medical college attendance advisor. Be concise, practical, and friendly. Remember: Theory = 1h/class (75% min), Practical = 2h/class (80% min). Sundays & 3rd Saturdays are holidays.";
-                const userPrompt = `Batch: ${selectedBatch}\nCurrent Attendance:\n${summary}\n\nUpcoming Holidays: ${holidays}\n\nStudent question: ${question}`;
-                const apiKey = "";
-                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-                const response = await fetchWithBackoff(apiUrl, {
+                const response = await fetchWithBackoff(GEMINI_PROXY_URL.trim(), {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        contents: [{ parts: [{ text: userPrompt }] }],
-                        systemInstruction: { parts: [{ text: systemPrompt }] }
-                    })
+                    body: JSON.stringify({ mode: 'advise', batch: selectedBatch, summary, holidays, question })
                 });
-                const result = await response.json();
-                if (!response.ok) {
-                    if (response.status === 401 || response.status === 403) {
-                        box.textContent =
-                            'To enable live Gemini AI for everyone on GitHub Pages, deploy worker.js on Cloudflare Workers (free) and paste your Worker URL into GEMINI_PROXY_URL inside index.html.';
-                        return;
-                    }
-                    box.textContent = result?.error?.message || `Error (${response.status}) connecting to Gemini AI.`;
-                    return;
-                }
-                const parts = result?.candidates?.[0]?.content?.parts || [];
-                const text = parts.find(p => !p.thought && typeof p.text === 'string')?.text;
-                box.textContent = text || 'Sorry, I could not generate a response right now. Please try again.';
+                const data = await response.json();
+                box.textContent = (!response.ok || !data?.ok) ? (data?.error || `Error (${response.status})`) : (data.text || 'No response received.');
             } catch (err) {
                 box.textContent = 'Error connecting to Gemini AI. Please check your internet connection and try again.';
             } finally {
-                btn.disabled = false;
-                btn.innerHTML = `<i class="ph-fill ph-paper-plane-right"></i> Ask AI`;
+                btn.disabled = false; btn.innerHTML = `<i class="ph-fill ph-paper-plane-right"></i> Ask AI`;
             }
         }
 
         // --- Init ---
         loadState();
         renderAll();
-        updateAIModeBadge();
     </script>
 </body>
 </html>
