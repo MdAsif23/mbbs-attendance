@@ -444,7 +444,6 @@
         }
 
         function parseCollegeAttendanceText(rawText) {
-            // Normalize OCR quirks like "Paper - l" or "1" misread for "I"
             const cleaned = rawText
                 .replace(/\|/g, ' ')
                 .replace(/[^\x20-\x7E\n]/g, ' ');
@@ -462,52 +461,84 @@
                 { matchKey: 'physiology', displayName: 'Physiology - Practical', type: 'practical', regex: /phys[a-z]*.*?pract/i }
             ];
 
-            for (let i = 0; i < lines.length; i++) {
-                // Skip header / info box lines
-                if (/^(subject|info|tcc\s*-|tca\s*-|red values)/i.test(lines[i])) continue;
+            // Helper: extract (TCC, TCA) strictly from a single line or wrapped block,
+            // cross-checking against the decimal percentage (%) when available.
+            function extractVerifiedPair(textChunk) {
+                const pctMatch = textChunk.match(/\b(\d{1,3}\.\d{1,2})\b/);
+                const targetPct = pctMatch ? parseFloat(pctMatch[1]) : null;
+                const withoutPct = textChunk.replace(/\b\d{1,3}\.\d{1,2}\b/g, ' ');
+                const ints = (withoutPct.match(/\b\d{1,3}\b/g) || []).map(Number);
 
-                // Combine current + next line to handle wrapped names like "Community Medicine -\nPaper - I"
-                const window2 = lines[i] + ' ' + (lines[i + 1] || '');
-                const window3 = window2 + ' ' + (lines[i + 2] || '');
+                // First pass: find a pair that matches the percentage column (prevents 41 -> 4,1 errors)
+                if (targetPct !== null && ints.length >= 2) {
+                    for (let k = 0; k < ints.length - 1; k++) {
+                        const tcc = ints[k];
+                        const tca = ints[k + 1];
+                        if (tcc > 0 && tca >= 0 && tca <= tcc) {
+                            const calcPct = (tca / tcc) * 100;
+                            if (Math.abs(calcPct - targetPct) <= 1.5) {
+                                return { tcc, tca };
+                            }
+                        }
+                    }
+                    // Also handle OCR splitting a 2-digit number like "41" -> "4" "1"
+                    if (ints.length >= 3) {
+                        for (let k = 0; k < ints.length - 2; k++) {
+                            const tcc = ints[k];
+                            const mergedTca = Number(String(ints[k + 1]) + String(ints[k + 2]));
+                            if (tcc > 0 && mergedTca >= 0 && mergedTca <= tcc) {
+                                if (Math.abs((mergedTca / tcc) * 100 - targetPct) <= 1.5) {
+                                    return { tcc, tca: mergedTca };
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Fallback: only take a valid pair if NO percentage was found on the line
+                if (targetPct === null && ints.length >= 2) {
+                    for (let k = 0; k < ints.length - 1; k++) {
+                        const tcc = ints[k];
+                        const tca = ints[k + 1];
+                        if (tcc > 0 && tca >= 0 && tca <= tcc) {
+                            return { tcc, tca };
+                        }
+                    }
+                }
+                return null;
+            }
+
+            // Track which line index has already been matched so subjects NEVER shift/borrow from neighbors
+            const usedLineIdx = new Set();
+
+            for (let i = 0; i < lines.length; i++) {
+                if (usedLineIdx.has(i)) continue;
+                if (/^(subject|info|tcc\s*-|tca\s*-|red values)/i.test(lines[i])) continue;
 
                 for (const pat of rowPatterns) {
                     if (results.some(r => r.matchKey === pat.matchKey && r.type === pat.type)) continue;
-                    const matchedDirect = pat.regex.test(lines[i]);
-                    const matchedWrap = !matchedDirect && pat.regex.test(window2);
 
-                    if (matchedDirect || matchedWrap) {
-                        // Look for TCC & TCA integers on the matched line (or next line if numbers wrapped)
-                        const candidates = matchedDirect
-                            ? [lines[i], window2, window3]
-                            : [window2, window3];
-
-                        let foundPair = null;
-                        for (const textChunk of candidates) {
-                            // Remove decimal percentage values (e.g. 97.56, 100.00) so only TCC & TCA remain
-                            const withoutPct = textChunk.replace(/\b\d{1,3}\.\d{1,2}\b/g, ' ');
-                            const ints = (withoutPct.match(/\b\d{1,3}\b/g) || []).map(Number);
-                            if (ints.length >= 2) {
-                                // Take the first valid pair where TCA <= TCC
-                                for (let k = 0; k < ints.length - 1; k++) {
-                                    const tcc = ints[k];
-                                    const tca = ints[k + 1];
-                                    if (tcc > 0 && tca >= 0 && tca <= tcc) {
-                                        foundPair = { tcc, tca };
-                                        break;
-                                    }
-                                }
-                            }
-                            if (foundPair) break;
+                    // 1) Try strict single-line match first
+                    if (pat.regex.test(lines[i])) {
+                        const pair = extractVerifiedPair(lines[i]);
+                        if (pair) {
+                            results.push({ matchKey: pat.matchKey, displayName: pat.displayName, type: pat.type, ...pair });
+                            usedLineIdx.add(i);
+                            break;
                         }
+                    }
 
-                        if (foundPair) {
-                            results.push({
-                                matchKey: pat.matchKey,
-                                displayName: pat.displayName,
-                                type: pat.type,
-                                tcc: foundPair.tcc,
-                                tca: foundPair.tca
-                            });
+                    // 2) Handle wrapped 2-line rows (like "Community Medicine -\nPaper - I")
+                    if (i + 1 < lines.length && !usedLineIdx.has(i + 1)) {
+                        const combined = lines[i] + ' ' + lines[i + 1];
+                        if (pat.regex.test(combined) && !/anat|biochem|phys/i.test(lines[i + 1])) {
+                            const pair = extractVerifiedPair(combined);
+                            if (pair) {
+                                results.push({ matchKey: pat.matchKey, displayName: pat.displayName, type: pat.type, ...pair });
+                                usedLineIdx.add(i);
+                                usedLineIdx.add(i + 1);
+                                break;
+                            }
                         }
                     }
                 }
