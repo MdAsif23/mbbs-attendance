@@ -234,7 +234,7 @@
                     </span>
                     Ask Gemini AI Attendance Advisor
                 </h3>
-                <span class="text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                <span id="ai-mode-badge" class="text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">
                     Powered by gemini-3-flash-preview
                 </span>
             </div>
@@ -312,6 +312,11 @@
         const STORAGE_KEY_PROFILE = 'universal_att_profile_v1';
         const STORAGE_KEY_BATCH = 'universal_att_batch_v1';
 
+        // Paste your Cloudflare Worker URL here before committing to GitHub Pages.
+        // Example: const GEMINI_PROXY_URL = 'https://mbbs-gemini-proxy.your-name.workers.dev';
+        // Leave empty ('') while running inside Gemini Canvas Preview.
+        const GEMINI_PROXY_URL = 'https://mbbs-gemini-proxy.asif23kool.workers.dev';
+
         const MBBS_SAMPLE = [
             { id: 's1', name: 'Anatomy - Theory', type: 'theory', target: 75, tcc: 42, tca: 41, simMiss: 0 },
             { id: 's2', name: 'Anatomy - Practical', type: 'practical', target: 80, tcc: 55, tca: 55, simMiss: 0 },
@@ -365,20 +370,144 @@
             });
         }
 
+        // Resizes screenshot in full color (mobile-safe) for Gemini Vision accuracy
+        async function resizeImageToBase64(file, maxW = 1280) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('Could not read image on this device.'));
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onerror = () => reject(new Error('Could not decode screenshot. Try PNG or JPG.'));
+                    img.onload = () => {
+                        const scale = img.width > maxW ? (maxW / img.width) : 1;
+                        const canvas = document.createElement('canvas');
+                        canvas.width = Math.max(1, Math.round(img.width * scale));
+                        canvas.height = Math.max(1, Math.round(img.height * scale));
+                        const ctx = canvas.getContext('2d');
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+                        resolve({ base64: dataUrl.split(',')[1], mimeType: 'image/jpeg' });
+                    };
+                    img.src = reader.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // Exponential backoff wrapper for transient 429 / 5xx API throttling
+        async function fetchWithBackoff(url, options, maxRetries = 3) {
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const res = await fetch(url, options);
+                    if ((res.status === 429 || res.status >= 500) && attempt < maxRetries) {
+                        await new Promise(r => setTimeout(r, delay));
+                        delay *= 2;
+                        continue;
+                    }
+                    return res;
+                } catch (err) {
+                    if (attempt >= maxRetries) throw err;
+                    await new Promise(r => setTimeout(r, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        function detectMatchKey(name) {
+            const n = String(name || '').toLowerCase();
+            if (n.includes('anat')) return 'anatomy';
+            if (n.includes('bio')) return 'biochemistry';
+            if (n.includes('comm')) return 'community';
+            if (n.includes('phys')) return 'physiology';
+            return n.trim();
+        }
+
+        function applyParsedScreenshotRows(rows, studentName, regNo) {
+            if (regNo && String(regNo).trim()) {
+                document.getElementById('student-reg').value = String(regNo).trim();
+            }
+            if (studentName && String(studentName).trim()) {
+                document.getElementById('student-name').value = String(studentName).trim();
+            }
+            saveProfile();
+
+            let count = 0;
+            rows.forEach(item => {
+                const type = item.type === 'practical' ? 'practical' : 'theory';
+                const tcc = Math.max(0, Number(item.tcc) || 0);
+                const tca = Math.max(0, Math.min(tcc, Number(item.tca) || 0));
+                const matchKey = item.matchKey || detectMatchKey(item.name || item.displayName);
+                if (!matchKey) return;
+
+                let existing = subjects.find(s =>
+                    detectMatchKey(s.name) === matchKey && s.type === type
+                );
+                if (existing) {
+                    existing.tcc = tcc;
+                    existing.tca = tca;
+                    existing.simMiss = 0;
+                } else {
+                    subjects.push({
+                        id: 'sub_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
+                        name: item.displayName || item.name || 'New Subject',
+                        type,
+                        target: type === 'practical' ? 80 : 75,
+                        tcc,
+                        tca,
+                        simMiss: 0
+                    });
+                }
+                count++;
+            });
+
+            saveSubjects();
+            renderAll();
+            return count;
+        }
+
         async function handleScreenshotUpload(event) {
             const file = event.target.files?.[0];
             if (!file) return;
             const btn = document.getElementById('screenshot-btn');
             const origHtml = btn.innerHTML;
             btn.disabled = true;
-            btn.innerHTML = `<i class="ph ph-spinner animate-spin"></i> Loading OCR...`;
 
             try {
+                // 1) Prefer Gemini Vision via Cloudflare Worker Proxy when configured (highest accuracy on mobile & desktop)
+                if (GEMINI_PROXY_URL.trim()) {
+                    btn.innerHTML = `<i class="ph ph-spinner animate-spin"></i> Reading with Gemini...`;
+                    try {
+                        const { base64, mimeType } = await resizeImageToBase64(file);
+                        const res = await fetchWithBackoff(GEMINI_PROXY_URL.trim(), {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ mode: 'ocr', imageBase64: base64, mimeType })
+                        });
+                        const payload = await res.json();
+                        if (!res.ok || !payload?.ok) {
+                            throw new Error(payload?.error || `Proxy error (${res.status})`);
+                        }
+                        const visionData = payload.data || {};
+                        const rows = Array.isArray(visionData.rows) ? visionData.rows : [];
+                        if (rows.length > 0) {
+                            const updated = applyParsedScreenshotRows(rows, visionData.studentName, visionData.regNo);
+                            showToast(`Auto-filled ${updated} rows with Gemini Vision!`);
+                            return;
+                        }
+                    } catch (visionErr) {
+                        showToast('Vision unavailable — trying offline OCR...');
+                    }
+                }
+
+                // 2) Offline OCR fallback via Tesseract.js (works with zero server setup)
+                btn.innerHTML = `<i class="ph ph-spinner animate-spin"></i> Loading OCR...`;
                 if (typeof Tesseract === 'undefined') {
                     throw new Error('OCR library is still loading. Wait 2 seconds and try again.');
                 }
 
-                // Mobile-safe contrast enhancement
                 const processedDataUrl = await preprocessImageForOCR(file);
                 const { data: { text } } = await Tesseract.recognize(processedDataUrl, 'eng', {
                     logger: m => {
@@ -388,52 +517,24 @@
                     }
                 });
 
-                // 1) Auto-fill Student Name & Reg No if detected
                 const regMatch = text.match(/Reg\.?\s*No\s*[:\-]?\s*([A-Z0-9]+)/i);
-                if (regMatch && regMatch[1]) {
-                    document.getElementById('student-reg').value = regMatch[1].trim();
-                }
                 const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
                 const regLineIdx = lines.findIndex(l => /reg\.?\s*no/i.test(l));
+                let detectedName = '';
                 if (regLineIdx > 0) {
                     const possibleName = lines[regLineIdx - 1].replace(/[^A-Za-z\s\.]/g, '').trim();
                     if (possibleName.length >= 3 && !/summary|attendance/i.test(possibleName)) {
-                        document.getElementById('student-name').value = possibleName;
+                        detectedName = possibleName;
                     }
                 }
-                saveProfile();
 
-                // 2) Parse all 8 subject rows
                 const parsed = parseCollegeAttendanceText(text);
                 if (parsed.length === 0) {
                     throw new Error('No subject rows matched. Ensure Subject, TCC & TCA columns are visible.');
                 }
 
-                // 3) Auto-add missing rows OR update existing ones
-                parsed.forEach(item => {
-                    let existing = subjects.find(s =>
-                        s.name.toLowerCase().includes(item.matchKey) && s.type === item.type
-                    );
-                    if (existing) {
-                        existing.tcc = item.tcc;
-                        existing.tca = item.tca;
-                        existing.simMiss = 0;
-                    } else {
-                        subjects.push({
-                            id: 'sub_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
-                            name: item.displayName,
-                            type: item.type,
-                            target: item.type === 'practical' ? 80 : 75,
-                            tcc: item.tcc,
-                            tca: item.tca,
-                            simMiss: 0
-                        });
-                    }
-                });
-
-                saveSubjects();
-                renderAll();
-                showToast(`Auto-filled ${parsed.length} rows from screenshot!`);
+                const count = applyParsedScreenshotRows(parsed, detectedName, regMatch?.[1] || '');
+                showToast(`Auto-filled ${count} rows from screenshot!`);
             } catch (err) {
                 showToast(err?.message || 'Could not read screenshot. Try a clearer crop.');
             } finally {
@@ -1022,6 +1123,18 @@
         }
 
         // --- Gemini AI Advisor ---
+        function updateAIModeBadge() {
+            const badge = document.getElementById('ai-mode-badge');
+            if (!badge) return;
+            if (GEMINI_PROXY_URL.trim()) {
+                badge.textContent = 'Live Gemini Connected';
+                badge.className = 'text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full';
+            } else {
+                badge.textContent = 'Preview Mode • Powered by gemini-3-flash-preview';
+                badge.className = 'text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-0.5 rounded-full';
+            }
+        }
+
         function askGeminiQuick(q) {
             document.getElementById('ai-prompt').value = q;
             askGemini();
@@ -1042,17 +1155,41 @@
             const summary = subjects.map(s => {
                 const st = calcStats(s.tca, s.tcc, s.target);
                 const cls = s.type === 'practical' ? Math.floor(st.safeBunks / 2) : st.safeBunks;
-                return `- ${s.name} (${s.type}, min ${s.target}%): TCC=${s.tcc}h, TCA=${s.tca}h, ${st.pct.toFixed(1)}%, safe leave=${st.safeBunks}h (${cls} cls)`;
+                const pctText = st.status === 'empty' ? 'N/A' : st.pct.toFixed(1) + '%';
+                return `- ${s.name} (${s.type}, min ${s.target}%): TCC=${s.tcc}h, TCA=${s.tca}h, ${pctText}, safe leave=${st.safeBunks}h (${cls} cls)`;
             }).join('\n');
 
             const holidays = HOLIDAYS_LIST.map(h => `${h.date}: ${h.name}`).join(', ');
-            const systemPrompt = "You are a helpful medical college attendance advisor. Be concise, practical, and friendly. Remember: Theory = 1h/class (75% min), Practical = 2h/class (80% min). Sundays & 3rd Saturdays are holidays.";
-            const userPrompt = `Batch: ${selectedBatch}\nCurrent Attendance:\n${summary}\n\nUpcoming Holidays: ${holidays}\n\nStudent question: ${question}`;
 
             try {
+                // 1) Public Live Website Mode via Cloudflare Worker Proxy (recommended for GitHub Pages)
+                if (GEMINI_PROXY_URL.trim()) {
+                    const response = await fetchWithBackoff(GEMINI_PROXY_URL.trim(), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            mode: 'advise',
+                            batch: selectedBatch,
+                            summary,
+                            holidays,
+                            question
+                        })
+                    });
+                    const data = await response.json();
+                    if (!response.ok || !data?.ok) {
+                        box.textContent = data?.error || `Error (${response.status}). Please try again later.`;
+                        return;
+                    }
+                    box.textContent = data.text || 'No response received.';
+                    return;
+                }
+
+                // 2) Direct Gemini API Mode (works automatically inside Gemini Canvas Preview)
+                const systemPrompt = "You are a helpful medical college attendance advisor. Be concise, practical, and friendly. Remember: Theory = 1h/class (75% min), Practical = 2h/class (80% min). Sundays & 3rd Saturdays are holidays.";
+                const userPrompt = `Batch: ${selectedBatch}\nCurrent Attendance:\n${summary}\n\nUpcoming Holidays: ${holidays}\n\nStudent question: ${question}`;
                 const apiKey = "";
                 const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-                const response = await fetch(apiUrl, {
+                const response = await fetchWithBackoff(apiUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -1061,10 +1198,20 @@
                     })
                 });
                 const result = await response.json();
-                const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!response.ok) {
+                    if (response.status === 401 || response.status === 403) {
+                        box.textContent =
+                            'To enable live Gemini AI for everyone on GitHub Pages, deploy worker.js on Cloudflare Workers (free) and paste your Worker URL into GEMINI_PROXY_URL inside index.html.';
+                        return;
+                    }
+                    box.textContent = result?.error?.message || `Error (${response.status}) connecting to Gemini AI.`;
+                    return;
+                }
+                const parts = result?.candidates?.[0]?.content?.parts || [];
+                const text = parts.find(p => !p.thought && typeof p.text === 'string')?.text;
                 box.textContent = text || 'Sorry, I could not generate a response right now. Please try again.';
             } catch (err) {
-                box.textContent = 'Error connecting to Gemini AI. Please check your connection and try again.';
+                box.textContent = 'Error connecting to Gemini AI. Please check your internet connection and try again.';
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = `<i class="ph-fill ph-paper-plane-right"></i> Ask AI`;
@@ -1074,6 +1221,7 @@
         // --- Init ---
         loadState();
         renderAll();
+        updateAIModeBadge();
     </script>
 </body>
 </html>
